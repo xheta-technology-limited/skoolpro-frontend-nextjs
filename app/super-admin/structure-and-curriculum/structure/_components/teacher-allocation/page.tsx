@@ -10,6 +10,7 @@ import { useListStaff } from "@/features/user-management/staff-management/api/li
 import { createSelectOptions } from "@/lib/helpers";
 import { AddSquare } from "iconsax-reactjs";
 import { useMemo, useState } from "react";
+import AllocateTeacher from "../modals/allocate-teacher";
 import ClassView from "./class";
 import List from "./list";
 
@@ -21,6 +22,7 @@ const statusOptions = [
 
 export default function TeacherAllocation() {
   const [viewState, setViewState] = useState<"class" | "list">("class");
+  const [allocateOpen, setAllocateOpen] = useState(false);
 
   const [yearOverride, setYearOverride] = useState<string | null>(null);
   const [level, setLevel] = useState<string | null>(null);
@@ -83,6 +85,11 @@ export default function TeacherAllocation() {
 
   return (
     <div>
+      <AllocateTeacher
+        open={allocateOpen}
+        onOpenChange={setAllocateOpen}
+        defaultAcademicYearId={year ?? undefined}
+      />
       <div className="w-full mb-4 flex flex-wrap gap-2 justify-between items-center">
         <div className="flex flex-col gap-1 text-left max-w-146.5">
           <div className="flex gap-2 items-center">
@@ -102,7 +109,7 @@ export default function TeacherAllocation() {
           </Button>
 
           <Button
-            onClick={() => alert("Not implemented")}
+            onClick={() => setAllocateOpen(true)}
             leftIcon={
               <AddSquare variant="Bulk" size={16} className="text-primary" />
             }
