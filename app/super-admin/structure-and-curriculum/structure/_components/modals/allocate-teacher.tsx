@@ -5,13 +5,11 @@ import { Button } from "@/components/ui/custom-button";
 import { Select } from "@/components/ui/form";
 import FormModal from "@/components/ui/form-modal";
 import { Spinner } from "@/components/animations";
-import { useGetCurrentAcademicYear } from "@/features/academic-year/api/get-current-academic-year";
-import { useGetAcademicYears } from "@/features/academic-year/api/list-academic-years";
-import { useListClassSections } from "@/features/academic-year/api/list-class-sections";
 import { useCreateAllocation } from "@/features/teacher-allocation/api/create-allocation";
+import { useGetAllocationOptions } from "@/features/teacher-allocation/api/get-allocation-options";
 import { useGetRecommendedTeachers } from "@/features/teacher-allocation/api/get-recommended-teachers";
-import { useListAllocationsGrid } from "@/features/teacher-allocation/api/list-allocations-grid";
-import { createSelectOptions, titleCase } from "@/lib/helpers";
+import { useListStaffPicker } from "@/features/user-management/staff-management/api/list-staff-picker";
+import { titleCase } from "@/lib/helpers";
 import clsx from "clsx";
 import { InfoCircle, TickSquare } from "iconsax-reactjs";
 import { useMemo, useState } from "react";
@@ -38,81 +36,80 @@ export default function AllocateTeacher({
   const [assignmentId, setAssignmentId] = useState("");
   const [staffId, setStaffId] = useState("");
   const [role, setRole] = useState<"lead" | "assistant">("lead");
-  const [search, setSearch] = useState("");
 
-  const { data: currentYear } = useGetCurrentAcademicYear({
+  const { data, isPending: isOptionsPending } = useGetAllocationOptions({
     refetchOnWindowFocus: false,
   });
-  const { data: yearsData, isPending: isYearsPending } = useGetAcademicYears();
-  const { data: sectionsData, isPending: isSectionsPending } =
-    useListClassSections({ refetchOnWindowFocus: false });
+
+  const { data: staffPicker, isPending: isStaffPending } = useListStaffPicker({
+    enabled: open,
+    refetchOnWindowFocus: false,
+  });
+
+  const staffOptions = useMemo(
+    () =>
+      (staffPicker ?? []).map((staff) => ({
+        value: staff.id,
+        label: titleCase(`${staff.first_name} ${staff.last_name}`.trim()),
+      })),
+    [staffPicker]
+  );
 
   const academicYearId =
-    yearOverride || defaultAcademicYearId || currentYear?.id || "";
+    yearOverride || defaultAcademicYearId || data?.academic_year_id || "";
 
-  const yearOptions = useMemo(() => {
-    const options = createSelectOptions(yearsData, "id", "name") ?? [];
-    if (!currentYear) return options;
-    const current = {
-      value: currentYear.id,
-      label: `${currentYear.name} (Current)`,
-    };
-    return [
-      current,
-      ...options.filter((option) => option.value !== current.value),
-    ];
-  }, [yearsData, currentYear]);
+  const yearOptions = useMemo(
+    () =>
+      (data?.academic_years ?? []).map((year) => ({
+        value: year.id,
+        label: year.status === "current" ? `${year.name} (Current)` : year.name,
+      })),
+    [data]
+  );
+
+  const sections = useMemo(
+    () =>
+      (data?.levels ?? []).flatMap((level) =>
+        level.sections.map((section) => ({
+          id: section.id,
+          name: section.name,
+          offerings: section.offerings,
+        }))
+      ),
+    [data]
+  );
 
   const sectionOptions = useMemo(
-    () => createSelectOptions(sectionsData, "id", "name") ?? [],
-    [sectionsData]
+    () =>
+      sections.map((section) => ({ value: section.id, label: section.name })),
+    [sections]
   );
 
   const selectedSection = useMemo(
-    () => sectionsData?.find((section) => section.id === classSectionId),
-    [sectionsData, classSectionId]
+    () => sections.find((section) => section.id === classSectionId),
+    [sections, classSectionId]
   );
 
-  const { data: grid, isPending: isGridPending } = useListAllocationsGrid(
-    {
-      education_level_id: selectedSection?.education_level_id ?? "",
-      academic_year_id: academicYearId || undefined,
-    },
-    { enabled: !!selectedSection, refetchOnWindowFocus: false }
-  );
-
-  const subjectOptions = useMemo(() => {
-    if (!grid) return [];
-    return grid.rows
-      .filter(
-        (row) =>
-          row.cells.find((cell) => cell.class_section_id === classSectionId)
-            ?.offered
-      )
-      .map((row) => {
-        const lead = row.cells
-          .find((cell) => cell.class_section_id === classSectionId)
-          ?.allocations.find((allocation) => allocation.role === "lead");
-        return {
-          value: row.subject_level_assignment_id,
-          label: lead
-            ? `${row.subject.name} • Lead: ${lead.staff.name}`
-            : row.subject.name,
-        };
-      });
-  }, [grid, classSectionId]);
-
-  const selectedRow = useMemo(
+  const subjectOptions = useMemo(
     () =>
-      grid?.rows.find(
-        (row) => row.subject_level_assignment_id === assignmentId
-      ),
-    [grid, assignmentId]
+      (selectedSection?.offerings ?? []).map((offering) => ({
+        value: offering.subject_level_assignment_id,
+        label: offering.lead
+          ? `${offering.subject.name} • Lead: ${offering.lead.name}`
+          : offering.subject.name,
+      })),
+    [selectedSection]
   );
 
-  const existingLead = selectedRow?.cells
-    .find((cell) => cell.class_section_id === classSectionId)
-    ?.allocations.find((allocation) => allocation.role === "lead");
+  const selectedOffering = useMemo(
+    () =>
+      selectedSection?.offerings.find(
+        (offering) => offering.subject_level_assignment_id === assignmentId
+      ),
+    [selectedSection, assignmentId]
+  );
+
+  const existingLead = selectedOffering?.lead;
 
   const { data: recommendations, isPending: isRecommendationsPending } =
     useGetRecommendedTeachers(
@@ -124,15 +121,6 @@ export default function AllocateTeacher({
       }
     );
 
-  const filteredRecommendations = useMemo(() => {
-    if (!recommendations) return [];
-    const term = search.trim().toLowerCase();
-    if (!term) return recommendations;
-    return recommendations.filter((teacher) =>
-      teacher.name.toLowerCase().includes(term)
-    );
-  }, [recommendations, search]);
-
   const { mutate: createAllocation, isPending: isCreating } =
     useCreateAllocation();
 
@@ -142,7 +130,6 @@ export default function AllocateTeacher({
     setAssignmentId("");
     setStaffId("");
     setRole("lead");
-    setSearch("");
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -153,12 +140,18 @@ export default function AllocateTeacher({
   const hasClassAndSubject = !!classSectionId && !!assignmentId;
 
   const onAllocate = () => {
-    if (!yearOverride && !defaultAcademicYearId && !currentYear?.id) {
+    if (!academicYearId) {
       toast.error("Select an academic year");
       return;
     }
     if (!classSectionId || !assignmentId || !staffId) {
       toast.error("Select a class arm, subject offering and teacher");
+      return;
+    }
+    if (existingLead && role === "lead") {
+      toast.error(
+        "A lead already exists for this subject. Select Assistant or replace the lead."
+      );
       return;
     }
     createAllocation(
@@ -196,7 +189,7 @@ export default function AllocateTeacher({
           }}
           options={yearOptions}
           label="Select academic year"
-          isLoading={isYearsPending}
+          isLoading={isOptionsPending}
         />
 
         <Select
@@ -206,11 +199,10 @@ export default function AllocateTeacher({
             setClassSectionId(value);
             setAssignmentId("");
             setStaffId("");
-            setSearch("");
           }}
           options={sectionOptions}
           label="Select class arm"
-          isLoading={isSectionsPending}
+          isLoading={isOptionsPending}
         />
 
         <Select
@@ -219,13 +211,39 @@ export default function AllocateTeacher({
           onChange={(value) => {
             setAssignmentId(value);
             setStaffId("");
-            setSearch("");
           }}
           options={subjectOptions}
           label="Select subject offering"
-          isLoading={isGridPending && !!selectedSection}
           disabled={!selectedSection}
         />
+
+        {existingLead && (
+          <div className="flex items-start gap-2">
+            <InfoCircle
+              variant="Bulk"
+              size={16}
+              className={clsx(
+                "mt-0.5 shrink-0",
+                role === "lead" ? "text-error-200" : "text-warning-300"
+              )}
+            />
+            {role === "lead" ? (
+              <Text scale={"caption"} className="text-error-200">
+                {titleCase(existingLead.name)} is already the lead for{" "}
+                {selectedOffering?.subject.name} • {selectedSection?.name}.
+                Select Assistant to add this teacher as an assistant, or use
+                &quot;Make lead&quot; afterwards to replace the existing lead.
+              </Text>
+            ) : (
+              <Text scale={"caption"} className="text-neutrals-700">
+                {titleCase(existingLead.name)} is already the lead for{" "}
+                {selectedOffering?.subject.name} • {selectedSection?.name} so
+                this teacher is added as an assistant. To replace, use
+                &quot;Make lead&quot; afterwards.
+              </Text>
+            )}
+          </div>
+        )}
 
         {!hasClassAndSubject ? (
           <Text scale={"caption"} className="text-neutrals-600">
@@ -233,26 +251,10 @@ export default function AllocateTeacher({
           </Text>
         ) : (
           <>
-            {existingLead && role === "assistant" && (
-              <div className="flex items-start gap-2">
-                <InfoCircle
-                  variant="Bulk"
-                  size={16}
-                  className="mt-0.5 shrink-0 text-warning-300"
-                />
-                <Text scale={"caption"} className="text-neutrals-700">
-                  {existingLead.staff.name} is already the lead for{" "}
-                  {selectedRow?.subject.name} • {selectedSection?.name} so this
-                  teacher is added as an assistant. To replace, use &quot;Make
-                  lead&quot; afterwards.
-                </Text>
-              </div>
-            )}
-
             <Text
               scale={"content"}
-              weight={"bold"}
-              className="text-neutrals-900"
+              weight={"accent"}
+              className="text-neutrals-700"
             >
               Suggested teachers
             </Text>
@@ -261,13 +263,13 @@ export default function AllocateTeacher({
               <div className="flex items-center justify-center py-4">
                 <Spinner size={24} />
               </div>
-            ) : filteredRecommendations.length === 0 ? (
+            ) : !recommendations || recommendations.length === 0 ? (
               <Text scale={"caption"} className="text-neutrals-600">
                 No suggested teachers found.
               </Text>
             ) : (
               <div className="flex flex-col gap-2">
-                {filteredRecommendations.map((teacher) => {
+                {recommendations.map((teacher) => {
                   const isSelected = staffId === teacher.id;
                   return (
                     <button
@@ -316,18 +318,26 @@ export default function AllocateTeacher({
                 })}
               </div>
             )}
-
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search staff name"
-              className="h-[3.18rem] w-full rounded-ml bg-[#F5F5FF] px-ml text-[0.875rem] md:text-[1rem] placeholder:text-neutrals-400 focus:bg-transparent focus:outline-primary-500 focus:outline-1"
-            />
           </>
         )}
 
+        <Select
+          name="staff_id"
+          value={staffId}
+          onChange={setStaffId}
+          options={staffOptions}
+          label="Select teacher"
+          searchable
+          isLoading={isStaffPending}
+          isLoadingText="Loading staff"
+        />
+
         <div className="flex flex-col gap-3">
-          <Text scale={"caption"} weight={"bold"} className="text-neutrals-700">
+          <Text
+            scale={"content"}
+            weight={"accent"}
+            className="text-neutrals-700"
+          >
             Role
           </Text>
           <div className="flex items-center gap-16">
