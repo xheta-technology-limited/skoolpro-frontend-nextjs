@@ -129,8 +129,8 @@ export default function TeacherAllocation() {
         </div>
       </div>
 
-      <div className="flex w-full mb-4 justify-between items-center">
-        <div className="flex gap-3 items-center">
+      <div className="flex flex-col lg:flex-row w-full mb-4 justify-between items-center">
+        <div className="flex gap-3 items-center w-full overflow-auto">
           <MiniSelector
             label="Academic year"
             items={yearOptions}
@@ -185,7 +185,7 @@ export default function TeacherAllocation() {
           )}
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 mt-2 lg:mt-0 self-start lg:self-auto">
           <button
             onClick={() => setViewState("class")}
             style={{
@@ -232,7 +232,10 @@ export default function TeacherAllocation() {
 
       {viewState === "class" ? (
         level ? (
-          <ClassView academicYearId={year ?? undefined} educationLevelId={level} />
+          <ClassView
+            academicYearId={year ?? undefined}
+            educationLevelId={level}
+          />
         ) : (
           <div className="rounded-ml bg-primary-bg p-6 border border-primary-100">
             <Text scale={"caption"} className="text-neutrals-800">

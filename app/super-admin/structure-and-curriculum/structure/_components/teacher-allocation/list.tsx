@@ -1,3 +1,5 @@
+"use client";
+
 import { Text } from "@/components/ui";
 import {
   TableWrapper,
@@ -9,10 +11,14 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { useListAllocations } from "@/features/teacher-allocation/api/list-allocations";
+import { useSetLead } from "@/features/teacher-allocation/api/set-lead";
+import { useDeleteAllocation } from "@/features/teacher-allocation/api/delete-allocation";
+import { DeleteModal } from "@/components/common";
 import { titleCase } from "@/lib/helpers";
-import { Edit, CloseSquare } from "iconsax-reactjs";
 import { Spinner } from "@/components/animations";
 import { keepPreviousData } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface Props {
   params?: {
@@ -24,7 +30,33 @@ interface Props {
 }
 const headRow = ["Teacher", "Subject", "Class", "Role", "Status", "Action"];
 
+function MakeLeadButton({ allocationId }: { allocationId: string }) {
+  const { mutate: setLead, isPending } = useSetLead(allocationId);
+
+  const onMakeLead = () => {
+    setLead(undefined, {
+      onSuccess: () => toast.success("Teacher set as lead"),
+    });
+  };
+
+  return (
+    <button
+      className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders disabled:opacity-50 disabled:cursor-not-allowed"
+      onClick={onMakeLead}
+      disabled={isPending}
+    >
+      <Text scale={"captionMobile"} className="text-neutrals-700">
+        Make lead
+      </Text>
+    </button>
+  );
+}
+
 export default function List({ params }: Props) {
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const { mutate: deleteAllocation, isPending: isDeleting } =
+    useDeleteAllocation();
+
   const { data, isPending } = useListAllocations(
     params && {
       academic_year_id: params.yearId,
@@ -35,6 +67,19 @@ export default function List({ params }: Props) {
     { refetchOnWindowFocus: false, placeholderData: keepPreviousData }
   );
 
+  const onConfirmDelete = () => {
+    if (!deleteId) return;
+    deleteAllocation(
+      { allocationId: deleteId },
+      {
+        onSuccess: () => {
+          setDeleteId(null);
+          toast.success("Allocation removed");
+        },
+      }
+    );
+  };
+
   if (isPending) {
     return (
       <div className="flex items-center justify-center">
@@ -44,6 +89,15 @@ export default function List({ params }: Props) {
   }
   return (
     <div>
+      <DeleteModal
+        loading={isDeleting}
+        open={!!deleteId}
+        onOpenChange={(open) => {
+          if (!open) setDeleteId(null);
+        }}
+        description="This teacher will be removed from this subject and class."
+        onConfirm={onConfirmDelete}
+      />
       <div className="rounded-ml bg-primary-bg p-6 border border-primary-100">
         {data?.data?.length === 0 ? (
           <Text scale={"caption"} className="text-neutrals-800">
@@ -116,21 +170,11 @@ export default function List({ params }: Props) {
                               <>
                                 {b.role !== "lead" && (
                                   <>
-                                    <button
-                                      className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
-                                      onClick={() => alert("Not implemented")}
-                                    >
-                                      <Text
-                                        scale={"captionMobile"}
-                                        className="text-neutrals-700"
-                                      >
-                                        Make lead
-                                      </Text>
-                                    </button>
+                                    <MakeLeadButton allocationId={b.id} />
 
                                     <button
                                       className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
-                                      onClick={() => alert("Not implemented")}
+                                      onClick={() => setDeleteId(b.id)}
                                     >
                                       <Text
                                         scale={"captionMobile"}
