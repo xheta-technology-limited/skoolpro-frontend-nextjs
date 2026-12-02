@@ -171,18 +171,6 @@ export default function List({ params }: Props) {
                                 {b.role !== "lead" && (
                                   <>
                                     <MakeLeadButton allocationId={b.id} />
-
-                                    <button
-                                      className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
-                                      onClick={() => setDeleteId(b.id)}
-                                    >
-                                      <Text
-                                        scale={"captionMobile"}
-                                        className="text-neutrals-700"
-                                      >
-                                        Remove
-                                      </Text>
-                                    </button>
                                   </>
                                 )}
 
@@ -201,6 +189,17 @@ export default function List({ params }: Props) {
                                     </button>
                                   </>
                                 )}
+                                <button
+                                  className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
+                                  onClick={() => setDeleteId(b.id)}
+                                >
+                                  <Text
+                                    scale={"captionMobile"}
+                                    className="text-neutrals-700"
+                                  >
+                                    Remove
+                                  </Text>
+                                </button>
                               </>
                             ) : (
                               <>
