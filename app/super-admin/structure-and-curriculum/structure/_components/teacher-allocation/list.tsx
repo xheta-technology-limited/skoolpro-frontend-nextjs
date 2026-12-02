@@ -174,7 +174,7 @@ export default function List({ params }: Props) {
                                   </>
                                 )}
 
-                                {b.role === "lead" && (
+                                {/* {b.role === "lead" && (
                                   <>
                                     <button
                                       className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
@@ -188,7 +188,7 @@ export default function List({ params }: Props) {
                                       </Text>
                                     </button>
                                   </>
-                                )}
+                                )} */}
                                 <button
                                   className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
                                   onClick={() => setDeleteId(b.id)}
