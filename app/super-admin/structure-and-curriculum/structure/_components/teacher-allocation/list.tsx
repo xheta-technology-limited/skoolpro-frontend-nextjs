@@ -111,50 +111,56 @@ export default function List({ params }: Props) {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-2.5 items-center">
-                            {b.role !== "lead" && (
+                            {b.is_active ? (
+                              <>
+                                {b.role !== "lead" && (
+                                  <>
+                                    <button
+                                      className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
+                                      onClick={() => alert("Not implemented")}
+                                    >
+                                      <Text
+                                        scale={"captionMobile"}
+                                        className="text-neutrals-700"
+                                      >
+                                        Make lead
+                                      </Text>
+                                    </button>
+
+                                    <button
+                                      className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
+                                      onClick={() => alert("Not implemented")}
+                                    >
+                                      <Text
+                                        scale={"captionMobile"}
+                                        className="text-neutrals-700"
+                                      >
+                                        Remove
+                                      </Text>
+                                    </button>
+                                  </>
+                                )}
+
+                                {b.role === "lead" && (
+                                  <>
+                                    <button
+                                      className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
+                                      onClick={() => alert("Not implemented")}
+                                    >
+                                      <Text
+                                        scale={"captionMobile"}
+                                        className="text-neutrals-700"
+                                      >
+                                        Edit
+                                      </Text>
+                                    </button>
+                                  </>
+                                )}
+                              </>
+                            ) : (
                               <>
                                 <button
                                   className="py-1.5 px-2 rounded-[12px] text-[0.75rem] flex items-center border border-grays-borders"
-                                  onClick={() => alert("Not implemented")}
-                                >
-                                  <Text
-                                    scale={"captionMobile"}
-                                    className="text-neutrals-700"
-                                  >
-                                    Make lead
-                                  </Text>
-                                </button>
-
-                                <button
-                                  onClick={() => alert("Not implemented")}
-                                >
-                                  <Text
-                                    scale={"captionMobile"}
-                                    className="text-neutrals-700"
-                                  >
-                                    Remove
-                                  </Text>
-                                </button>
-                              </>
-                            )}
-
-                            {b.role === "lead" && (
-                              <>
-                                <button
-                                  onClick={() => alert("Not implemented")}
-                                >
-                                  <CloseSquare
-                                    variant="Bulk"
-                                    size={20}
-                                    className="text-neutrals-800"
-                                  />
-                                </button>
-                              </>
-                            )}
-
-                            {!b.is_active && (
-                              <>
-                                <button
                                   onClick={() => alert("Not implemented")}
                                 >
                                   Reactivate

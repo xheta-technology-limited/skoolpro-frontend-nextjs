@@ -14,6 +14,7 @@ import clsx from "clsx";
 import { InfoCircle, TickSquare } from "iconsax-reactjs";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useListStaff } from "@/features/user-management/staff-management/api/list-staff";
 
 interface Props {
   open: boolean;
@@ -41,14 +42,17 @@ export default function AllocateTeacher({
     refetchOnWindowFocus: false,
   });
 
-  const { data: staffPicker, isPending: isStaffPending } = useListStaffPicker({
-    enabled: open,
-    refetchOnWindowFocus: false,
-  });
+  const { data: staffPicker, isPending: isStaffPending } = useListStaff(
+    { category: "teaching" },
+    {
+      enabled: open,
+      refetchOnWindowFocus: false,
+    }
+  );
 
   const staffOptions = useMemo(
     () =>
-      (staffPicker ?? []).map((staff) => ({
+      (staffPicker?.data ?? []).map((staff) => ({
         value: staff.id,
         label: titleCase(`${staff.first_name} ${staff.last_name}`.trim()),
       })),
@@ -221,14 +225,14 @@ export default function AllocateTeacher({
           <div className="flex items-start gap-2">
             <InfoCircle
               variant="Bulk"
-              size={16}
+              size={20}
               className={clsx(
                 "mt-0.5 shrink-0",
-                role === "lead" ? "text-error-200" : "text-warning-300"
+                role === "lead" ? "text-error-300" : "text-warning-300"
               )}
             />
             {role === "lead" ? (
-              <Text scale={"caption"} className="text-error-200">
+              <Text scale={"caption"} className="text-neutrals-700">
                 {titleCase(existingLead.name)} is already the lead for{" "}
                 {selectedOffering?.subject.name} • {selectedSection?.name}.
                 Select Assistant to add this teacher as an assistant, or use
@@ -237,8 +241,8 @@ export default function AllocateTeacher({
             ) : (
               <Text scale={"caption"} className="text-neutrals-700">
                 {titleCase(existingLead.name)} is already the lead for{" "}
-                {selectedOffering?.subject.name} • {selectedSection?.name} so
-                this teacher is added as an assistant. To replace, use
+                {selectedOffering?.subject.name} • {`${selectedSection?.name} `}{" "}
+                so this teacher is added as an assistant. To replace, use
                 &quot;Make lead&quot; afterwards.
               </Text>
             )}

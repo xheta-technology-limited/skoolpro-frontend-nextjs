@@ -61,7 +61,7 @@ export default function ClassView({ academicYearId, educationLevelId }: Props) {
       <div className="rounded-ml bg-primary-bg p-6 border border-primary-100">
         {!data || data.rows.length === 0 || data.sections.length === 0 ? (
           <Text scale={"caption"} className="text-neutrals-800">
-            No teacher allocations have been made yet.
+            No subjects to display.
           </Text>
         ) : (
           <TableWrapper>
@@ -177,7 +177,7 @@ function CellContent({
 
   if (lineIndex === 0 && !cell.has_lead) {
     return (
-      <Text scale={"caption"} className="text-destructive">
+      <Text scale={"caption"} className="text-error-300">
         No lead assigned
       </Text>
     );
