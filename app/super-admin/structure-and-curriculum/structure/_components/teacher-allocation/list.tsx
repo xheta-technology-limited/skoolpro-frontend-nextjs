@@ -12,6 +12,7 @@ import { useListAllocations } from "@/features/teacher-allocation/api/list-alloc
 import { titleCase } from "@/lib/helpers";
 import { Edit, CloseSquare } from "iconsax-reactjs";
 import { Spinner } from "@/components/animations";
+import { keepPreviousData } from "@tanstack/react-query";
 
 interface Props {
   params?: {
@@ -31,7 +32,7 @@ export default function List({ params }: Props) {
       class_section_id: params.classes,
       is_active: params.isActive,
     },
-    { refetchOnWindowFocus: false }
+    { refetchOnWindowFocus: false, placeholderData: keepPreviousData }
   );
 
   if (isPending) {

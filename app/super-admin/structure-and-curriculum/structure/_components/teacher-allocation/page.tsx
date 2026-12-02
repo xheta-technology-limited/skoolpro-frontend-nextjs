@@ -11,6 +11,7 @@ import { createSelectOptions } from "@/lib/helpers";
 import { AddSquare } from "iconsax-reactjs";
 import { useMemo, useState } from "react";
 import AllocateTeacher from "../modals/allocate-teacher";
+import CopyAllocation from "../modals/copy-allocation";
 import ClassView from "./class";
 import List from "./list";
 
@@ -23,6 +24,7 @@ const statusOptions = [
 export default function TeacherAllocation() {
   const [viewState, setViewState] = useState<"class" | "list">("class");
   const [allocateOpen, setAllocateOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
 
   const [yearOverride, setYearOverride] = useState<string | null>(null);
   const [level, setLevel] = useState<string | null>(null);
@@ -90,6 +92,11 @@ export default function TeacherAllocation() {
         onOpenChange={setAllocateOpen}
         defaultAcademicYearId={year ?? undefined}
       />
+      <CopyAllocation
+        open={copyOpen}
+        onOpenChange={setCopyOpen}
+        defaultToAcademicYearId={year ?? undefined}
+      />
       <div className="w-full mb-4 flex flex-wrap gap-2 justify-between items-center">
         <div className="flex flex-col gap-1 text-left max-w-146.5">
           <div className="flex gap-2 items-center">
@@ -103,7 +110,7 @@ export default function TeacherAllocation() {
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => alert("not implemented")}
+            onClick={() => setCopyOpen(true)}
           >
             Copy from last year
           </Button>

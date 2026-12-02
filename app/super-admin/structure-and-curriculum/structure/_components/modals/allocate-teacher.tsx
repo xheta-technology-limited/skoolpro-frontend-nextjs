@@ -8,7 +8,6 @@ import { Spinner } from "@/components/animations";
 import { useCreateAllocation } from "@/features/teacher-allocation/api/create-allocation";
 import { useGetAllocationOptions } from "@/features/teacher-allocation/api/get-allocation-options";
 import { useGetRecommendedTeachers } from "@/features/teacher-allocation/api/get-recommended-teachers";
-import { useListStaffPicker } from "@/features/user-management/staff-management/api/list-staff-picker";
 import { titleCase } from "@/lib/helpers";
 import clsx from "clsx";
 import { InfoCircle, TickSquare } from "iconsax-reactjs";
