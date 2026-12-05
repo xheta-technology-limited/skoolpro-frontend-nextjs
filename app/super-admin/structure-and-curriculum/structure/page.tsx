@@ -1,11 +1,11 @@
 "use client";
 
-import { Text } from "@/components/ui";
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Stages, EducationStructure } from "./_components/education-structure";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import ClassStructure from "./_components/class-structure/classes";
+import TeacherAllocation from "./_components/teacher-allocation/page";
 
 export default function Structure() {
   const params = useSearchParams();
@@ -13,7 +13,10 @@ export default function Structure() {
   const router = useRouter();
 
   useEffect(() => {
-    if (params.get("tab") === "classes") {
+    if (
+      params.get("tab") === "classes" ||
+      params.get("tab") === "teacher-allocation"
+    ) {
       return;
     } else {
       router.push("?tab=education");
@@ -25,6 +28,8 @@ export default function Structure() {
         <Education />
       ) : activeTab === "classes" ? (
         <ClassStructure />
+      ) : activeTab === "teacher-allocation" ? (
+        <TeacherAllocation />
       ) : null}
     </>
   );

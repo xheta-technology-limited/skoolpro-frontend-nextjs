@@ -10,6 +10,10 @@ const TABS = [
     label: "Classes Structure",
     href: "/super-admin/structure-and-curriculum/structure?tab=classes",
   },
+  {
+    label: "Teacher Allocation",
+    href: "/super-admin/structure-and-curriculum/structure?tab=teacher-allocation",
+  },
 ];
 
 export default function Layout({ children }: { children: ReactNode }) {

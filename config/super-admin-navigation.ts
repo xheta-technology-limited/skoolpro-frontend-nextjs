@@ -32,7 +32,7 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     icon: Home,
   },
   {
-    label: "User management",
+    label: "Users",
     href: "/super-admin/user-management",
     icon: UserEdit,
     children: [
@@ -89,7 +89,7 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     icon: UserOctagon,
   },
   {
-    label: "Fee management",
+    label: "Accounting",
     href: "/dashboard/fees",
     icon: MoneyChange,
   },
@@ -126,32 +126,32 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     ],
   },
   {
-    label: "Exam management",
+    label: "Exam & Result",
     href: "/dashboard/exams",
     icon: Book,
   },
   {
-    label: "Hostel management",
+    label: "Hostel",
     href: "/dashboard/hostel",
     icon: Building,
   },
   {
-    label: "Health management",
+    label: "Health",
     href: "/dashboard/health",
     icon: Hospital,
   },
   {
-    label: "Library management",
+    label: "Library",
     href: "/dashboard/library",
     icon: Bookmark,
   },
   {
-    label: "Transport management",
+    label: "Transport",
     href: "/dashboard/transport",
     icon: Car,
   },
   {
-    label: "School Onboarding",
+    label: "My School",
     href: "/super-admin/school-onboarding",
     icon: Buildings,
     children: [
@@ -212,12 +212,12 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     ],
   },
   {
-    label: "Document management",
+    label: "Document",
     href: "/super-admin/document-management/owner-document",
     icon: Document,
   },
   {
-    label: "Notification management",
+    label: "Notification",
     href: "/dashboard/notifications",
     icon: DirectNotification,
   },
