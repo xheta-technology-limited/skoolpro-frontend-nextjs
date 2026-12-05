@@ -13,7 +13,7 @@ import {
 import { useListAllocations } from "@/features/teacher-allocation/api/list-allocations";
 import { useSetLead } from "@/features/teacher-allocation/api/set-lead";
 import { useDeleteAllocation } from "@/features/teacher-allocation/api/delete-allocation";
-import { DeleteModal } from "@/components/common";
+import { DeleteModal, Pagination } from "@/components/common";
 import { titleCase } from "@/lib/helpers";
 import { Spinner } from "@/components/animations";
 import { keepPreviousData } from "@tanstack/react-query";
@@ -54,6 +54,20 @@ function MakeLeadButton({ allocationId }: { allocationId: string }) {
 
 export default function List({ params }: Props) {
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+
+  const filterKey = [
+    params?.yearId,
+    params?.classes,
+    params?.teacher,
+    params?.isActive,
+  ].join("|");
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(1);
+  }
+
   const { mutate: deleteAllocation, isPending: isDeleting } =
     useDeleteAllocation();
 
@@ -63,9 +77,12 @@ export default function List({ params }: Props) {
       staff_id: params.teacher,
       class_section_id: params.classes,
       is_active: params.isActive,
+      page,
     },
     { refetchOnWindowFocus: false, placeholderData: keepPreviousData }
   );
+
+  const meta = data?.meta;
 
   const onConfirmDelete = () => {
     if (!deleteId) return;
@@ -222,6 +239,15 @@ export default function List({ params }: Props) {
           </>
         )}
       </div>
+
+      {meta && meta.total > 0 && (
+        <Pagination
+          currentPage={meta.current_page}
+          totalItems={meta.total}
+          pageSize={meta.per_page}
+          onPageChange={setPage}
+        />
+      )}
     </div>
   );
 }

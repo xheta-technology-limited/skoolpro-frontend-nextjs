@@ -4,7 +4,8 @@ export const teachingAllocationKeys = {
     ["teaching-allocations", "list", params ?? {}] as const,
   grid: (params?: object) =>
     ["teaching-allocations", "grid", params ?? {}] as const,
-  options: ["teaching-allocations", "options"] as const,
+  options: (params?: object) =>
+    ["teaching-allocations", "options", params ?? {}] as const,
   recommendedTeachers: (assignment: string, params?: object) =>
     [
       "teaching-allocations",

@@ -37,9 +37,12 @@ export default function AllocateTeacher({
   const [staffId, setStaffId] = useState("");
   const [role, setRole] = useState<"lead" | "assistant">("lead");
 
-  const { data, isPending: isOptionsPending } = useGetAllocationOptions({
-    refetchOnWindowFocus: false,
-  });
+  const selectedYearId = yearOverride || defaultAcademicYearId || "";
+
+  const { data, isPending: isOptionsPending } = useGetAllocationOptions(
+    selectedYearId ? { academic_year_id: selectedYearId } : undefined,
+    { refetchOnWindowFocus: false }
+  );
 
   const { data: staffPicker, isPending: isStaffPending } = useListStaff(
     { category: "teaching" },
@@ -59,7 +62,7 @@ export default function AllocateTeacher({
   );
 
   const academicYearId =
-    yearOverride || defaultAcademicYearId || data?.academic_year_id || "";
+    selectedYearId || data?.academic_year_id || "";
 
   const yearOptions = useMemo(
     () =>
@@ -187,6 +190,7 @@ export default function AllocateTeacher({
           value={academicYearId}
           onChange={(value) => {
             setYearOverride(value);
+            setClassSectionId("");
             setAssignmentId("");
             setStaffId("");
           }}
