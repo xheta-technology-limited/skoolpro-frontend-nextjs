@@ -1,6 +1,7 @@
 export const academicYearKeys = {
   all: ["academic-year"] as const,
   detail: (id: string) => ["academic-year", id] as const,
+  current: ["academic-year", "current"] as const,
 };
 
 export const presetKeys = {
