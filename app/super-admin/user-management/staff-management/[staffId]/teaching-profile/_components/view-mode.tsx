@@ -1,3 +1,5 @@
+"use client";
+
 import { DetailField } from "@/components/common";
 import { Button } from "@/components/ui/custom-button";
 import { Text } from "@/components/ui";
@@ -31,23 +33,23 @@ export default function ViewMode({ setEditMode, profileData }: Props) {
         <div className="rounded-ml bg-primary-bg gap-4 p-2 grid grid-cols-2 content-start">
           <DetailField
             label="Teacher reg. number"
-            value={profileData.teacher_registration_number ?? "-"}
+            value={profileData?.teacher_registration_number ?? "-"}
           />
           <DetailField
             label="Period per week"
-            value={profileData.max_teaching_load?.toString() ?? "-"}
+            value={profileData?.max_teaching_load?.toString() ?? "-"}
           />
           <DetailField
             label="Register class"
-            value={profileData.form_class_section.name ?? "-"}
+            value={profileData?.form_class_section.name ?? "-"}
           />
           <DetailField
             label="Skills"
-            value={profileData.specialist_skills ?? "-"}
+            value={profileData?.specialist_skills ?? "-"}
           />
           <DetailField
             label="Curriculum experience"
-            value={profileData.curriculum_experience ?? "-"}
+            value={profileData?.curriculum_experience ?? "-"}
           />
         </div>
       </div>
