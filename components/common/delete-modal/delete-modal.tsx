@@ -52,11 +52,7 @@ const DeleteModal = ({
       </div>
 
       <div className="flex items-center justify-between gap-6 *:flex-1 mx-6.25">
-        <Button
-          variant="secondary"
-          onClick={() => onOpenChange(false)}
-          loading={loading}
-        >
+        <Button variant="secondary" onClick={() => onOpenChange(false)}>
           {cancelText}
         </Button>
         <Button variant="primary" loading={loading} onClick={onConfirm}>

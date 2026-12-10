@@ -37,16 +37,6 @@ export default function TeachingProfile() {
     setSectionIds(profileData?.sections ?? []);
   }
 
-  useEffect(() => {
-    console.log("zee profile: ", prevProfile);
-    console.log("profile's subs: ", profileData?.subjects);
-  }, [prevProfile]);
-  useEffect(() => {
-    console.log("zee subjects: ", subjects);
-  }, [subjects]);
-  useEffect(() => {
-    console.log("zee sections: ", sectionIds);
-  }, [sectionIds]);
   if (isPending) {
     return (
       <div className="w-full flex items-center justify-center py-7">
