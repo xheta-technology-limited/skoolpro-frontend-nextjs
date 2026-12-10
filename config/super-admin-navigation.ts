@@ -4,6 +4,7 @@ import {
   MoneyChange,
   Book,
   Book1,
+  BookSaved,
   Building,
   Hospital,
   Bookmark,
@@ -126,7 +127,13 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     ],
   },
   {
-    label: "Exam & Result",
+    label: "Curricula",
+    href: "/super-admin/curricula",
+    icon: BookSaved,
+    keywords: ["curricula", "curriculum", "syllabus", "syllabi"],
+  },
+  {
+    label: "Exam management",
     href: "/dashboard/exams",
     icon: Book,
   },
