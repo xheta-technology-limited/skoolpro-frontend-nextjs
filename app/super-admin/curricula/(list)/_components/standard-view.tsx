@@ -296,6 +296,8 @@ export default function StandardView() {
   const [renameOpen, setRenameOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
 
+  // Inactive sets stay in the list with an "Inactive" badge so they can be
+  // reactivated; only the pickers hide them.
   const setsQuery = useListStandardSets();
   const cataloguesQuery = useListStandardCatalogues();
 
@@ -353,7 +355,8 @@ export default function StandardView() {
     enabled: Boolean(activeSetId),
   });
 
-  // Shipped sets can only be toggled; school sets are renamed in their modal.
+  // Shipped sets can only toggle `is_active`: active ones confirm first,
+  // inactive ones come straight back.
   const handleToggleActive = () => {
     if (!selectedSet) return;
 
@@ -542,7 +545,7 @@ export default function StandardView() {
         title="Deactivate this set?"
         description={
           selectedSet
-            ? `“${selectedSet.name}” will disappear from the standard pickers. Objectives already linked to it keep their links, and you can reactivate it at any time.`
+            ? `“${selectedSet.name}” will be hidden from the standard pickers. Objectives already linked to it keep their links, and you can reactivate it from this list at any time.`
             : ""
         }
         confirmText="Yes, deactivate"
