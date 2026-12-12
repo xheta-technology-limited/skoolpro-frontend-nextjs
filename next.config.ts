@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   logging: {
     fetches: {
       fullUrl: true,

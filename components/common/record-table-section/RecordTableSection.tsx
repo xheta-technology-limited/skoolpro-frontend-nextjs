@@ -2,6 +2,13 @@ import type { ReactNode } from "react";
 import { Edit, AddSquare, Trash } from "iconsax-reactjs";
 import { Button } from "@/components/ui/custom-button";
 
+import {
+  RecordTableEmpty,
+  RecordTableFrame,
+  RecordTableHeader,
+  RecordTableRow as RecordTableRowFrame,
+} from "./record-table-frame";
+
 export interface RecordTableColumn {
   key: string;
   label: string;
@@ -65,6 +72,10 @@ export default function RecordTableSection({
   const gridTemplate = `repeat(${columns.length}, minmax(0, 1fr))${
     hasActions ? " 128px" : ""
   }`;
+  const headerColumns = [
+    ...columns.map((column) => column.label),
+    ...(hasActions ? ["Action"] : []),
+  ];
 
   return (
     <section className="flex w-full flex-col gap-4">
@@ -88,32 +99,16 @@ export default function RecordTableSection({
 
       {children}
 
-      <div className="w-full rounded-2xl border border-primary-100 bg-primary-bg p-2">
-        <div
-          className="grid h-8.5 items-center rounded-t-2xl border border-grays-borders bg-[#FFFFFF] px-4"
-          style={{ gridTemplateColumns: gridTemplate }}
-        >
-          {columns.map((column) => (
-            <span
-              key={column.key}
-              className="min-w-0 truncate pr-2 text-[12px] font-medium leading-[1.2] text-neutrals-700"
-            >
-              {column.label}
-            </span>
-          ))}
-          {hasActions && (
-            <span className="text-[12px] font-medium leading-[1.2] text-neutrals-700">
-              Action
-            </span>
-          )}
-        </div>
+      <RecordTableFrame>
+        <RecordTableHeader
+          columns={headerColumns}
+          gridTemplate={gridTemplate}
+        />
 
         {rows.length === 0 && (
-          <div className="mt-1 flex h-12.5 items-center bg-[#FFFFFF] px-2">
-            <span className="text-[13px] text-neutrals-500">
-              {emptyLabel}
-            </span>
-          </div>
+          <RecordTableEmpty className="h-12.5 px-2">
+            <span className="text-[13px] text-neutrals-500">{emptyLabel}</span>
+          </RecordTableEmpty>
         )}
 
         {rows.map((row, index) => {
@@ -121,12 +116,10 @@ export default function RecordTableSection({
           const canDelete = requireAtLeastOne ? rows.length > 1 : true;
 
           return (
-            <div
+            <RecordTableRowFrame
               key={row.id}
-              className={`mt-1 grid h-12.5 items-center bg-[#FFFFFF] px-4 ${
-                !isLast ? "border-b border-neutrals-100" : "rounded-b-2xl"
-              }`}
-              style={{ gridTemplateColumns: gridTemplate }}
+              isLast={isLast}
+              gridTemplate={gridTemplate}
             >
               {columns.map((column) => {
                 const value = row.cells[column.key];
@@ -186,10 +179,10 @@ export default function RecordTableSection({
                   )}
                 </div>
               )}
-            </div>
+            </RecordTableRowFrame>
           );
         })}
-      </div>
+      </RecordTableFrame>
     </section>
   );
 }
