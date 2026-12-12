@@ -209,7 +209,14 @@ function ObjectiveRow({
     id: objective.id,
     index,
     type: "objective",
-    accept: "objective",
+    // Objectives only reorder inside their own topic. Accepting a cross-topic
+    // drop would move the card optimistically while `initialIndex` still
+    // belongs to the source topic, so the reorder would be submitted against
+    // the wrong one. (`group` exists on the sortable draggable at runtime; the
+    // accepted `Draggable` type doesn't declare it.)
+    accept: (source) =>
+      source.type === "objective" &&
+      (source as { group?: unknown }).group === group,
     group,
     disabled: !editable,
   });
