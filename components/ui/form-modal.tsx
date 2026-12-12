@@ -14,6 +14,7 @@ interface FormModalProps {
   onOpenChange: (open: boolean) => void;
 
   title: ReactNode;
+  description?: ReactNode;
   children: ReactNode;
   maxWidth?: string;
   icon?: ReactNode;
@@ -26,6 +27,7 @@ const FormModal = ({
   open,
   onOpenChange,
   title,
+  description,
   children,
   maxWidth = "max-w-175.25",
   icon,
@@ -50,9 +52,17 @@ const FormModal = ({
             </DialogPrimitive.Close>
 
             <div className="flex w-full items-center justify-between text-left">
-              <DialogPrimitive.Title className="text-[24px] font-semibold leading-[1.2] text-neutrals-900">
-                {title}
-              </DialogPrimitive.Title>
+              <div className="flex flex-col gap-1">
+                <DialogPrimitive.Title className="text-[24px] font-semibold leading-[1.2] text-neutrals-900">
+                  {title}
+                </DialogPrimitive.Title>
+
+                {description && (
+                  <DialogPrimitive.Description className="text-[0.875rem] leading-[1.4] text-neutrals-600">
+                    {description}
+                  </DialogPrimitive.Description>
+                )}
+              </div>
 
               {step ? (
                 <div className="flex items-center gap-4 pr-2 sm:pr-0">
