@@ -1,8 +1,8 @@
-import { requiredString } from "@/lib/utils/zod-schemas";
+import { requiredTrimmedString } from "@/lib/utils/zod-schemas";
 import { z } from "zod";
 
 export const createObjectiveSchema = z.object({
-  statement: requiredString.max(
+  statement: requiredTrimmedString.max(
     200,
     "Keep the statement within 200 characters"
   ),

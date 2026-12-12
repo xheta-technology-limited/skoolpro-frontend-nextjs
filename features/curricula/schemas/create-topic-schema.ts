@@ -1,8 +1,8 @@
-import { requiredString } from "@/lib/utils/zod-schemas";
+import { requiredTrimmedString } from "@/lib/utils/zod-schemas";
 import { z } from "zod";
 
 export const createTopicSchema = z.object({
-  title: requiredString.max(255, "Keep the title within 255 characters"),
+  title: requiredTrimmedString.max(255, "Keep the title within 255 characters"),
   // Optional per the API: a missing code is assigned by the backend.
   code: z
     .string()

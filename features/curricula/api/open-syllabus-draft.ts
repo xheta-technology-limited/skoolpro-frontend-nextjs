@@ -41,10 +41,9 @@ export const useOpenSyllabusDraft = () => {
       queryClient.invalidateQueries({
         queryKey: syllabusVersionKeys.list(variables.syllabusId),
       });
-      // The syllabus payload carries `draft_version`.
-      queryClient.invalidateQueries({
-        queryKey: syllabusKeys.detail(variables.syllabusId),
-      });
+      // Covers the syllabus payload (`draft_version`) and the syllabi list,
+      // which shows "Draft open" for it.
+      queryClient.invalidateQueries({ queryKey: syllabusKeys.all });
     },
   });
 };

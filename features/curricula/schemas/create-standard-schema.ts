@@ -1,9 +1,9 @@
-import { requiredString } from "@/lib/utils/zod-schemas";
+import { requiredTrimmedString } from "@/lib/utils/zod-schemas";
 import { z } from "zod";
 
 export const createStandardSchema = z.object({
-  code: requiredString.max(100, "Keep the code within 100 characters"),
-  description: requiredString.max(
+  code: requiredTrimmedString.max(100, "Keep the code within 100 characters"),
+  description: requiredTrimmedString.max(
     5000,
     "Keep the description within 5000 characters"
   ),

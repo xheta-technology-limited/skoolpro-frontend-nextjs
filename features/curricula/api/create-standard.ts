@@ -3,7 +3,7 @@ import { api } from "@/lib/api";
 import { ServerErrorResponse } from "@/types/api";
 import type { CreateStandardFormData } from "../schemas/create-standard-schema";
 import { Standard } from "../types/api/standard-set";
-import { standardSetKeys } from "./query-keys";
+import { standardSetKeys, syllabusVersionKeys } from "./query-keys";
 
 /** A newly created standard has no `children` key yet. */
 export type CreateStandardResponse = Omit<Standard, "children">;
@@ -46,6 +46,10 @@ export const useCreateStandard = () => {
     onSuccess: () => {
       // Prefix key: refreshes the set list's standards_count and the tree.
       queryClient.invalidateQueries({ queryKey: standardSetKeys.all });
+      // A new standard needs a row in every coverage table for the set.
+      queryClient.invalidateQueries({
+        queryKey: syllabusVersionKeys.coverageAll,
+      });
     },
   });
 };

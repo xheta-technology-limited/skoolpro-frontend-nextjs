@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ServerErrorResponse } from "@/types/api";
 import { StandardSet } from "../types/api/standard-set";
-import { standardCatalogueKeys, standardSetKeys } from "./query-keys";
+import { standardCatalogueKeys, standardSetKeys, syllabusVersionKeys } from "./query-keys";
 
 export type InstallCatalogueMeta = {
   created: number;
@@ -42,6 +42,11 @@ export const useInstallStandardCatalogue = () => {
     onSuccess: () => {
       // The installed/upgraded set appears or changes in the sets list.
       queryClient.invalidateQueries({ queryKey: standardSetKeys.all });
+      // Installing creates, restores and retires standards, so coverage rows
+      // for the set change too.
+      queryClient.invalidateQueries({
+        queryKey: syllabusVersionKeys.coverageAll,
+      });
       queryClient.invalidateQueries({ queryKey: standardCatalogueKeys.all });
     },
   });

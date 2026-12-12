@@ -59,6 +59,8 @@ export const syllabusVersionKeys = {
       versionId,
       standardSetId,
     ] as const,
+  /** Prefix covering every version's coverage; for catalogue-wide changes. */
+  coverageAll: ["curricula", "syllabi", "standards-coverage"] as const,
 };
 
 /** Query-key factory for standard sets. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
@@ -158,6 +158,9 @@ export default function ImportWizardModal({
   const [step, setStep] = useState<WizardStep>(1);
   const [jobId, setJobId] = useState<string | null>(null);
   const [job, setJob] = useState<ImportRecord | null>(null);
+  // Bumped on every close, so a mutation that resolves after the user closed
+  // (or after they reopened and started a new import) can't touch this session.
+  const sessionRef = useRef(0);
 
   const methods = useForm<ImportFileFormData>({
     resolver: zodResolver(importFileSchema),
@@ -177,6 +180,8 @@ export default function ImportWizardModal({
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
+      // Invalidate in-flight callbacks from the session being closed.
+      sessionRef.current += 1;
       methods.reset();
       setStep(1);
       setJobId(null);
@@ -201,11 +206,20 @@ export default function ImportWizardModal({
     if (data) saveBlob(data, `${entityType}_errors.csv`);
   }
 
+  /** True while the session that started a request is still the open one. */
+  function isCurrent(session: number) {
+    return session === sessionRef.current;
+  }
+
   const onSubmit = (values: ImportFileFormData) => {
+    const session = sessionRef.current;
+
     startJob.mutate(
       { file: values.file, entityType, context },
       {
         onSuccess: (createdJob) => {
+          if (!isCurrent(session)) return;
+
           setJobId(createdJob.id);
           setJob(createdJob);
           setStep(2);
@@ -217,12 +231,18 @@ export default function ImportWizardModal({
   function handleMapAndValidate() {
     if (!jobId || !preview.data) return;
 
+    const session = sessionRef.current;
+
     applyMapping.mutate(
       { column_mapping: flipMapping(preview.data.expected_columns) },
       {
         onSuccess: () => {
+          if (!isCurrent(session)) return;
+
           validateJob.mutate(undefined, {
             onSuccess: (validatedJob) => {
+              if (!isCurrent(session)) return;
+
               setJob(validatedJob);
               setStep(3);
             },
@@ -235,11 +255,17 @@ export default function ImportWizardModal({
   function handleCommit() {
     if (!jobId) return;
 
+    const session = sessionRef.current;
+
     commitJob.mutate(undefined, {
       onSuccess: (committedJob) => {
+        // The rows landed whatever the modal is doing, so refresh either way.
+        invalidate();
+
+        if (!isCurrent(session)) return;
+
         setJob(committedJob);
         setStep(4);
-        invalidate();
         onCommitted?.(committedJob);
         toast.success("Import complete.");
       },
@@ -249,9 +275,15 @@ export default function ImportWizardModal({
   function handleRollback() {
     if (!jobId) return;
 
+    const session = sessionRef.current;
+
     rollbackJob.mutate(undefined, {
       onSuccess: () => {
         invalidate();
+
+        // Never close a session that was opened after this one closed.
+        if (!isCurrent(session)) return;
+
         toast.success("Import rolled back.");
         handleOpenChange(false);
       },
@@ -303,7 +335,10 @@ export default function ImportWizardModal({
             <FormProvider {...methods}>
               <form
                 id="import-wizard-form"
-                onSubmit={methods.handleSubmit(onSubmit)}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void methods.handleSubmit(onSubmit)(event);
+                }}
                 className="flex min-h-0 flex-1 flex-col [&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col"
               >
                 <DragNDrop

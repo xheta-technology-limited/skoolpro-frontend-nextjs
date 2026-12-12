@@ -26,7 +26,8 @@ export type StandardSet = {
   read_only: boolean;
   shipped_key: string | null;
   source_version: string | null;
-  subject_id: string;
+  /** `null` for sets that aren't tied to a subject (e.g. some shipped ones). */
+  subject_id: string | null;
   is_active: boolean;
   standards_count: number;
   created_at: string;

@@ -220,6 +220,8 @@ const SelectInner = ({
           id="floating_select"
           ref={inputRef}
           value={isOpen ? searchTerm : selectedOption?.label ?? ""}
+          // Compact hides the floating label, so name the field explicitly.
+          aria-label={isCompact ? label ?? placeholder : undefined}
           onChange={(e) => {
             setSearchTerm(e.target.value);
             setHighlightIndex(0);
@@ -240,6 +242,8 @@ const SelectInner = ({
         <button
           type="button"
           disabled={isDisabled}
+          // Compact has no visible label element.
+          aria-label={isCompact ? label ?? placeholder : undefined}
           onClick={() => (isOpen ? setIsOpen(false) : openList())}
           onKeyDown={handleKeyDown}
           className={clsx(
@@ -288,7 +292,9 @@ const SelectInner = ({
         className={clsx(
           "absolute disabled:text-neutrals-100",
           isCompact
-            ? "right-3 top-1/2 -translate-y-1/2"
+            ? // h-9 trigger: fixed offset keeps the arrow centred even when
+              // info/error/loading render below it.
+              "right-3 top-[1.125rem] -translate-y-1/2"
             : "right-5 top-[0.843rem]"
         )}
       >

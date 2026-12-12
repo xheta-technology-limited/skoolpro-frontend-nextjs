@@ -50,9 +50,9 @@ export function RecordTableHeader({
           gridTemplate ?? `repeat(${columns.length}, minmax(0, 1fr))`,
       }}
     >
-      {columns.map((column) => (
+      {columns.map((column, index) => (
         <span
-          key={column}
+          key={`${column}-${index}`}
           className="min-w-0 truncate pr-2 text-[12px] font-medium leading-[1.2] text-neutrals-700"
         >
           {column}
