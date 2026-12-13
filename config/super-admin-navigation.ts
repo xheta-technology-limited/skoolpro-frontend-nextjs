@@ -133,7 +133,7 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     keywords: ["curricula", "curriculum", "syllabus", "syllabi"],
   },
   {
-    label: "Exam management",
+    label: "Exam & Result",
     href: "/dashboard/exams",
     icon: Book,
   },
