@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AddSquare, DocumentUpload } from "iconsax-reactjs";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
@@ -55,7 +55,8 @@ interface Props {
     topic: SyllabusTopicNode,
     objective: SyllabusObjective
   ) => void;
-  onNestSubtopic: (topicId: string, parentId: string) => void;
+  /** Returns false when the nest was rejected, so the list can be restored. */
+  onNestSubtopic: (topicId: string, parentId: string) => boolean;
   onEditTopic: (topic: SyllabusTopicNode) => void;
   onManagePrerequisites: (topic: SyllabusTopicNode) => void;
 }
@@ -83,6 +84,10 @@ export default function TopicsPanel({
   onEditTopic,
   onManagePrerequisites,
 }: Props) {
+  // Bumped when a drop is rejected: dnd-kit moves rows in the DOM while
+  // dragging, and unchanged keys would keep that order after the drop.
+  const [listKey, setListKey] = useState(0);
+
   const totals = useMemo(
     () =>
       topics.reduce(
@@ -128,7 +133,7 @@ export default function TopicsPanel({
             type="button"
             variant="secondary"
             size="sm"
-            disabled={hasVersion && !editable}
+            disabled={!hasVersion || !editable}
             onClick={onImport}
             className={PILL_CLASS}
           >
@@ -141,7 +146,7 @@ export default function TopicsPanel({
             type="button"
             variant="secondary"
             size="sm"
-            disabled={hasVersion && !editable}
+            disabled={!hasVersion || !editable}
             onClick={onAddTopic}
             className={PILL_CLASS}
           >
@@ -192,7 +197,11 @@ export default function TopicsPanel({
                 "subtopics:",
                 ""
               );
-              onNestSubtopic(String(source.id), parentId);
+              // A rejected nest leaves the drag-reordered DOM behind, so
+              // remount the rows to restore the stored order.
+              if (!onNestSubtopic(String(source.id), parentId)) {
+                setListKey((key) => key + 1);
+              }
               return;
             }
 
@@ -209,7 +218,7 @@ export default function TopicsPanel({
             onReorder(initialIndex, index);
           }}
         >
-          <div className="flex flex-col gap-2 p-2">
+          <div key={listKey} className="flex flex-col gap-2 p-2">
             {topics.map((topic, index) => (
               <TopicRow
                 key={topic.id}

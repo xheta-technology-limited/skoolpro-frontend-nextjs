@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import ModalActions from "@/app/super-admin/curricula/_components/modal-actions";
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import FormModal from "@/components/ui/form-modal";
 import { Input } from "@/components/ui/form";
 import { useCloneCurriculum } from "@/features/curricula/api/clone-curriculum";
@@ -15,6 +16,7 @@ import {
 } from "@/features/curricula/schemas/clone-curriculum-schema";
 import { Curriculum } from "@/features/curricula/types/api/curriculum";
 import { useProgressRouter } from "@/features/page-loader";
+import { ApiError } from "@/lib/api";
 
 /** Prefills the next academic year, e.g. "Maths 2027" / "MTH27". */
 function cloneDefaults(curriculum: Curriculum): CloneCurriculumFormData {
@@ -41,6 +43,7 @@ export default function CloneCurriculumModal({
 }: Props) {
   const router = useProgressRouter();
   const { mutate: cloneCurriculum, isPending } = useCloneCurriculum();
+  const session = useModalSession();
 
   const methods = useForm<CloneCurriculumFormData>({
     resolver: zodResolver(cloneCurriculumSchema),
@@ -48,18 +51,25 @@ export default function CloneCurriculumModal({
   });
   const { handleSubmit, reset } = methods;
 
-  // Refresh the prefilled values each time the modal opens.
+  // Seed the form when the modal opens (with the latest curriculum), not on
+  // every background refetch, so unsaved edits survive.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (open) reset(cloneDefaults(curriculum));
+    if (open && !wasOpen.current) reset(cloneDefaults(curriculum));
+    wasOpen.current = open;
   }, [open, curriculum, reset]);
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) reset(cloneDefaults(curriculum));
+    if (!nextOpen) {
+      session.invalidate();
+      reset(cloneDefaults(curriculum));
+    }
     onOpenChange(nextOpen);
   }
 
   const onSubmit = (values: CloneCurriculumFormData) => {
     const code = values.code?.trim();
+    const token = session.start();
 
     cloneCurriculum(
       {
@@ -69,8 +79,18 @@ export default function CloneCurriculumModal({
       {
         onSuccess: (clone) => {
           toast.success("Curriculum cloned");
+
+          // Don't close or navigate away from a session opened after this one.
+          if (!session.isCurrent(token)) return;
+
           handleOpenChange(false);
           router.push(`/super-admin/curricula/${clone.id}`);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't clone the curriculum. Please try again.");
+          }
         },
       }
     );
@@ -89,8 +109,8 @@ export default function CloneCurriculumModal({
           className="flex w-full flex-col gap-5"
         >
           <div className="flex flex-col gap-3">
-            <Input name="name" />
-            <Input name="code" />
+            <Input name="name" label="Enter name" />
+            <Input name="code" label="Enter code" />
           </div>
 
           <ModalActions

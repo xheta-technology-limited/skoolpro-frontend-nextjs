@@ -56,7 +56,10 @@ export default function LevelPickerTab({ curriculum }: Props) {
   }, [curriculum.scopes, levels]);
 
   const [selectedLevelId, setSelectedLevelId] = useState<string | null>(null);
-  const levelId = selectedLevelId ?? defaultLevelId;
+  // A refetch can remove the selected level; fall back to the default so the
+  // preview and its options query stay on a level that still exists.
+  const levelId =
+    levels.find((item) => item.id === selectedLevelId)?.id ?? defaultLevelId;
   const level = levels.find((item) => item.id === levelId);
 
   const {
@@ -78,7 +81,8 @@ export default function LevelPickerTab({ curriculum }: Props) {
           loading={isStagesRefetching || isOptionsRefetching}
           onClick={() => {
             refetchStages();
-            refetchOptions();
+            // Don't fetch the picker for a level we don't have.
+            if (levelId) refetchOptions();
           }}
         >
           Retry

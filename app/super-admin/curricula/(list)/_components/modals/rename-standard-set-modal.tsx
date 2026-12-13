@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import ModalActions from "@/app/super-admin/curricula/_components/modal-actions";
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import FormModal from "@/components/ui/form-modal";
 import { Input } from "@/components/ui/form";
 import { useUpdateStandardSet } from "@/features/curricula/api/update-standard-set";
@@ -14,6 +15,7 @@ import {
   type UpdateStandardSetFormData,
 } from "@/features/curricula/schemas/update-standard-set-schema";
 import { StandardSet } from "@/features/curricula/types/api/standard-set";
+import { ApiError } from "@/lib/api";
 
 interface Props {
   open: boolean;
@@ -32,6 +34,7 @@ export default function RenameStandardSetModal({
   standardSet,
 }: Props) {
   const { mutate: updateStandardSet, isPending } = useUpdateStandardSet();
+  const session = useModalSession();
 
   const methods = useForm<UpdateStandardSetFormData>({
     resolver: zodResolver(updateStandardSetSchema),
@@ -39,18 +42,25 @@ export default function RenameStandardSetModal({
   });
   const { handleSubmit, reset } = methods;
 
-  // Refresh the prefilled values each time the modal opens.
+  // Seed the form when the modal opens, not on every background refetch of the
+  // set, so unsaved edits survive.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (open) reset(renameDefaults(standardSet));
+    if (open && !wasOpen.current) reset(renameDefaults(standardSet));
+    wasOpen.current = open;
   }, [open, standardSet, reset]);
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) reset(renameDefaults(standardSet));
+    if (!nextOpen) {
+      session.invalidate();
+      reset(renameDefaults(standardSet));
+    }
     onOpenChange(nextOpen);
   }
 
   const onSubmit = (values: UpdateStandardSetFormData) => {
     const code = values.code?.trim();
+    const token = session.start();
 
     updateStandardSet(
       {
@@ -60,7 +70,15 @@ export default function RenameStandardSetModal({
       {
         onSuccess: () => {
           toast.success("Standard set renamed");
-          handleOpenChange(false);
+
+          // Don't close a form the user reopened after starting this request.
+          if (session.isCurrent(token)) handleOpenChange(false);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't rename the standard set. Please try again.");
+          }
         },
       }
     );

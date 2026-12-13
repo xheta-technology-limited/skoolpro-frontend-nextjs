@@ -210,20 +210,20 @@ export default function SyllabusEditor({ curriculumId, syllabusId }: Props) {
     );
   }
 
-  function handleNestSubtopic(topicId: string, parentId: string) {
-    if (!activeVersion || !isEditable) return;
+  function handleNestSubtopic(topicId: string, parentId: string): boolean {
+    if (!activeVersion || !isEditable) return false;
 
     const serverTopics = tree?.topics ?? [];
     const moved = serverTopics.find((topic) => topic.id === topicId);
     const parent = serverTopics.find((topic) => topic.id === parentId);
-    if (!moved || !parent || moved.id === parent.id) return;
+    if (!moved || !parent || moved.id === parent.id) return false;
 
     // A topic with subtopics can't become a subtopic (API: topic_has_children).
     if (moved.subtopics.length > 0) {
       toast.error(
         `"${moved.title}" has subtopics, so it cannot become a subtopic itself.`
       );
-      return;
+      return false;
     }
 
     const next = serverTopics
@@ -234,7 +234,9 @@ export default function SyllabusEditor({ curriculumId, syllabusId }: Props) {
               ...topic,
               subtopics: [
                 ...topic.subtopics,
-                { ...moved, parent_id: parent.id },
+                // Keep the flag in step with the tree until the refetch lands;
+                // the delete dialog labels the row by it.
+                { ...moved, parent_id: parent.id, is_subtopic: true },
               ],
             }
           : topic
@@ -268,6 +270,8 @@ export default function SyllabusEditor({ curriculumId, syllabusId }: Props) {
         },
       }
     );
+
+    return true;
   }
 
   function handleReorderObjectives(topicId: string, from: number, to: number) {
@@ -364,6 +368,9 @@ export default function SyllabusEditor({ curriculumId, syllabusId }: Props) {
   }
 
   function handleStartDraft() {
+    // Archived curricula are read-only; their versions panel is disabled too.
+    if (syllabus?.curriculum.is_archived) return;
+
     openDraft(
       // The server copies the published version, or starts empty when none.
       { syllabusId, data: {} },
@@ -500,6 +507,7 @@ export default function SyllabusEditor({ curriculumId, syllabusId }: Props) {
         <EmptyVersionBanner
           subjectName={syllabus.subject.name}
           levelName={syllabus.education_level.name}
+          isArchived={syllabus.curriculum.is_archived}
           onStartDraft={handleStartDraft}
           isStartingDraft={isOpeningDraft}
         />

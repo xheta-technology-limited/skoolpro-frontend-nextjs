@@ -33,6 +33,11 @@ export default function ScopeTab({ curriculum }: { curriculum: Curriculum }) {
   const [addOpen, setAddOpen] = useState(false);
   const [scopeToRemove, setScopeToRemove] =
     useState<CurriculumScope | null>(null);
+  // Primary toggles tracked per row: a shared mutation's `variables` only
+  // remembers the latest call, so overlapping rows would unlock early.
+  const [pendingPrimaryIds, setPendingPrimaryIds] = useState<Set<string>>(
+    new Set()
+  );
 
   const setPrimary = useSetScopePrimary();
   const unsetPrimary = useUnsetScopePrimary();
@@ -48,37 +53,46 @@ export default function ScopeTab({ curriculum }: { curriculum: Curriculum }) {
 
   /** Only the row whose mutation is in flight should lock. */
   function isPrimaryPending(scope: CurriculumScope) {
-    return (
-      (setPrimary.isPending &&
-        setPrimary.variables?.scopeId === scope.id) ||
-      (unsetPrimary.isPending && unsetPrimary.variables?.scopeId === scope.id)
-    );
+    return pendingPrimaryIds.has(scope.id);
   }
 
   function handlePrimaryToggle(scope: CurriculumScope) {
+    if (pendingPrimaryIds.has(scope.id)) return;
+
     const variables = { scopeId: scope.id, curriculumId: curriculum.id };
+    const wasPrimary = scope.is_primary;
+    const mutation = wasPrimary ? unsetPrimary : setPrimary;
 
-    if (scope.is_primary) {
-      unsetPrimary.mutate(variables, {
-        onSuccess: () => toast.success("Primary scope cleared."),
-      });
-      return;
-    }
-
-    setPrimary.mutate(variables, {
-      onSuccess: () => toast.success("Primary scope set."),
+    setPendingPrimaryIds((current) => new Set(current).add(scope.id));
+    mutation.mutate(variables, {
+      onSuccess: () => {
+        toast.success(
+          wasPrimary ? "Primary scope cleared." : "Primary scope set."
+        );
+      },
+      onSettled: () => {
+        setPendingPrimaryIds((current) => {
+          const next = new Set(current);
+          next.delete(scope.id);
+          return next;
+        });
+      },
     });
   }
 
   function confirmRemove() {
-    if (!scopeToRemove) return;
+    const scope = scopeToRemove;
+    if (!scope) return;
 
     removeScope(
-      { scopeId: scopeToRemove.id, curriculumId: curriculum.id },
+      { scopeId: scope.id, curriculumId: curriculum.id },
       {
         onSuccess: () => {
           toast.success("Scope removed.");
-          setScopeToRemove(null);
+          // Only clear this confirmation; a newer one may be open by now.
+          setScopeToRemove((current) =>
+            current?.id === scope.id ? null : current
+          );
         },
       }
     );

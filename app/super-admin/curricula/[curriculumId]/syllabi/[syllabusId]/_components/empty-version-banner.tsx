@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/custom-button";
 interface Props {
   subjectName: string;
   levelName: string;
+  isArchived: boolean;
   onStartDraft: () => void;
   isStartingDraft: boolean;
 }
@@ -12,6 +13,7 @@ interface Props {
 export default function EmptyVersionBanner({
   subjectName,
   levelName,
+  isArchived,
   onStartDraft,
   isStartingDraft,
 }: Props) {
@@ -34,6 +36,7 @@ export default function EmptyVersionBanner({
         variant="primary"
         size="md"
         loading={isStartingDraft}
+        disabled={isArchived}
         onClick={onStartDraft}
         className="shrink-0 self-start md:self-auto"
       >

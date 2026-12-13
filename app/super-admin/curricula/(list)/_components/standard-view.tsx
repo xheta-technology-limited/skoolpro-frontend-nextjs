@@ -338,7 +338,7 @@ export default function StandardView() {
           }
 
           toast.success(
-            `Catalogue updated — ${meta.created} new, ${meta.updated} updated, ${meta.retired} retired.`
+            `Catalogue updated — ${meta.created} new, ${meta.updated} updated, ${meta.restored} restored, ${meta.retired} retired.`
           );
         },
       }
@@ -355,19 +355,18 @@ export default function StandardView() {
     enabled: Boolean(activeSetId),
   });
 
-  // Shipped sets can only toggle `is_active`: active ones confirm first,
-  // inactive ones come straight back.
-  const handleToggleActive = () => {
+  // Shipped sets can only toggle `is_active`. The caller picks the target
+  // state, so a background refetch can't flip a confirmed deactivation into a
+  // reactivation.
+  const handleSetActive = (active: boolean) => {
     if (!selectedSet) return;
 
-    const nextActive = !selectedSet.is_active;
-
     updateStandardSet(
-      { standardSetId: selectedSet.id, data: { is_active: nextActive } },
+      { standardSetId: selectedSet.id, data: { is_active: active } },
       {
         onSuccess: () => {
           toast.success(
-            nextActive ? "Standard set reactivated" : "Standard set deactivated"
+            active ? "Standard set reactivated" : "Standard set deactivated"
           );
           setDeactivateOpen(false);
         },
@@ -449,7 +448,7 @@ export default function StandardView() {
                   onClick={() =>
                     selectedSet?.is_active
                       ? setDeactivateOpen(true)
-                      : handleToggleActive()
+                      : handleSetActive(true)
                   }
                 >
                   {selectedSet?.is_active ? "Deactivate" : "Reactivate"}
@@ -541,7 +540,7 @@ export default function StandardView() {
       <DeleteModal
         open={deactivateOpen}
         onOpenChange={setDeactivateOpen}
-        onConfirm={handleToggleActive}
+        onConfirm={() => handleSetActive(false)}
         title="Deactivate this set?"
         description={
           selectedSet

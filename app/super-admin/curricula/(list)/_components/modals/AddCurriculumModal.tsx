@@ -7,11 +7,13 @@ import { toast } from "sonner";
 import FormModal from "@/components/ui/form-modal";
 import CurriculumFormFields from "@/app/super-admin/curricula/_components/curriculum-form-fields";
 import ModalActions from "@/app/super-admin/curricula/_components/modal-actions";
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { useCreateCurriculum } from "@/features/curricula/api/create-curriculum";
 import {
   createCurriculumSchema,
   type CreateCurriculumFormData,
 } from "@/features/curricula/schemas/create-curriculum-schema";
+import { ApiError } from "@/lib/api";
 
 // The design opens with WAEC ticked, so it's the starting selection.
 const DEFAULT_VALUES: CreateCurriculumFormData = {
@@ -40,13 +42,19 @@ export default function AddCurriculumModal({
   const { handleSubmit, reset } = methods;
   const { mutate: createCurriculum, isPending: isCreatePending } =
     useCreateCurriculum();
+  const session = useModalSession();
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) reset();
+    if (!nextOpen) {
+      session.invalidate();
+      reset();
+    }
     onOpenChange(nextOpen);
   }
 
   const onSubmit = (values: CreateCurriculumFormData) => {
+    const token = session.start();
+
     createCurriculum(
       {
         name: values.name.trim(),
@@ -58,7 +66,15 @@ export default function AddCurriculumModal({
       {
         onSuccess: () => {
           toast.success("Curriculum created");
-          handleOpenChange(false);
+
+          // Don't close a form the user reopened after starting this request.
+          if (session.isCurrent(token)) handleOpenChange(false);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't create the curriculum. Please try again.");
+          }
         },
       }
     );

@@ -7,7 +7,9 @@ import { toast } from "sonner";
 
 import FormModal from "@/components/ui/form-modal";
 import ModalActions from "@/app/super-admin/curricula/_components/modal-actions";
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { Select } from "@/components/ui/form";
+import { Button } from "@/components/ui/custom-button";
 import { useListStages } from "@/features/academic-year/api/list-stages";
 import { useCreateScope } from "@/features/curricula/api/create-scope";
 import {
@@ -15,6 +17,7 @@ import {
   WHOLE_STAGE,
   type AddScopeFormData,
 } from "@/features/curricula/schemas/add-scope-schema";
+import { ApiError } from "@/lib/api";
 
 const DEFAULT_VALUES: AddScopeFormData = {
   education_stage_id: "",
@@ -34,8 +37,15 @@ export default function AddScopeModal({
   open,
   onOpenChange,
 }: Props) {
-  const { data: stages, isPending } = useListStages({ enabled: open });
+  const {
+    data: stages,
+    isPending,
+    isError: isStagesError,
+    isRefetching: isStagesRefetching,
+    refetch: refetchStages,
+  } = useListStages({ enabled: open });
   const { mutate: createScope, isPending: isCreating } = useCreateScope();
+  const session = useModalSession();
   const methods = useForm<AddScopeFormData>({
     resolver: zodResolver(addScopeSchema),
     defaultValues: DEFAULT_VALUES,
@@ -67,7 +77,10 @@ export default function AddScopeModal({
   }, [stageId, setValue]);
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) reset(DEFAULT_VALUES);
+    if (!nextOpen) {
+      session.invalidate();
+      reset(DEFAULT_VALUES);
+    }
     onOpenChange(nextOpen);
   }
 
@@ -76,6 +89,7 @@ export default function AddScopeModal({
       values.education_level_id && values.education_level_id !== WHOLE_STAGE
         ? values.education_level_id
         : null;
+    const token = session.start();
 
     createScope(
       {
@@ -89,7 +103,15 @@ export default function AddScopeModal({
       {
         onSuccess: () => {
           toast.success("Scope added.");
-          handleOpenChange(false);
+
+          // Don't close a form the user reopened after starting this request.
+          if (session.isCurrent(token)) handleOpenChange(false);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't add the scope. Please try again.");
+          }
         },
       }
     );
@@ -107,20 +129,35 @@ export default function AddScopeModal({
           onSubmit={handleSubmit(onSubmit)}
           className="flex w-full flex-col gap-5"
         >
-          <div className="flex flex-col gap-3">
-            <Select
-              name="education_stage_id"
-              placeholder="Select stage"
-              options={stageOptions}
-              isLoading={isPending}
-            />
-            <Select
-              name="education_level_id"
-              placeholder="Select level"
-              options={levelOptions}
-              disabled={!stageId}
-            />
-          </div>
+          {isStagesError ? (
+            <div className="flex min-h-24 flex-col items-center justify-center gap-3 rounded-ml border border-grays-borders bg-white px-4 text-center text-[0.875rem] text-neutrals-700">
+              <span>Couldn&apos;t load the stages.</span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={isStagesRefetching}
+                onClick={() => refetchStages()}
+              >
+                Retry
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <Select
+                name="education_stage_id"
+                placeholder="Select stage"
+                options={stageOptions}
+                isLoading={isPending}
+              />
+              <Select
+                name="education_level_id"
+                placeholder="Select level"
+                options={levelOptions}
+                disabled={!stageId}
+              />
+            </div>
+          )}
 
           <label className="flex cursor-pointer items-center gap-3 text-[0.875rem] text-neutrals-800">
             <input

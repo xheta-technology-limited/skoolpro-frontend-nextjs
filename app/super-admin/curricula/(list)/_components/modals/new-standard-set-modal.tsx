@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import FormModal from "@/components/ui/form-modal";
 import ModalActions from "@/app/super-admin/curricula/_components/modal-actions";
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { Input, Select } from "@/components/ui/form";
 import { useListSubjects } from "@/features/academic-year/api/list-subjects";
 import { useCreateStandardSet } from "@/features/curricula/api/create-standard-set";
@@ -15,6 +16,7 @@ import {
   createStandardSetSchema,
   type CreateStandardSetFormData,
 } from "@/features/curricula/schemas/create-standard-set-schema";
+import { ApiError } from "@/lib/api";
 
 const DEFAULT_VALUES: CreateStandardSetFormData = {
   name: "",
@@ -40,6 +42,7 @@ export default function NewStandardSetModal({ open, onOpenChange }: Props) {
 
   const { mutate: createStandardSet, isPending } = useCreateStandardSet();
   const { data: subjects, isPending: isSubjectsPending } = useListSubjects();
+  const session = useModalSession();
 
   const subjectOptions = useMemo(
     () =>
@@ -51,11 +54,16 @@ export default function NewStandardSetModal({ open, onOpenChange }: Props) {
   );
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) reset();
+    if (!nextOpen) {
+      session.invalidate();
+      reset();
+    }
     onOpenChange(nextOpen);
   }
 
   const onSubmit = (values: CreateStandardSetFormData) => {
+    const token = session.start();
+
     createStandardSet(
       {
         name: values.name.trim(),
@@ -66,7 +74,15 @@ export default function NewStandardSetModal({ open, onOpenChange }: Props) {
       {
         onSuccess: () => {
           toast.success("Standard set created");
-          handleOpenChange(false);
+
+          // Don't close a form the user reopened after starting this request.
+          if (session.isCurrent(token)) handleOpenChange(false);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't create the standard set. Please try again.");
+          }
         },
       }
     );

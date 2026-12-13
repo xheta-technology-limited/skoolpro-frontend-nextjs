@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -8,12 +8,14 @@ import { toast } from "sonner";
 import FormModal from "@/components/ui/form-modal";
 import CurriculumFormFields from "@/app/super-admin/curricula/_components/curriculum-form-fields";
 import ModalActions from "@/app/super-admin/curricula/_components/modal-actions";
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { useUpdateCurriculum } from "@/features/curricula/api/update-curriculum";
 import {
   updateCurriculumSchema,
   type UpdateCurriculumFormData,
 } from "@/features/curricula/schemas/update-curriculum-schema";
 import { Curriculum } from "@/features/curricula/types/api/curriculum";
+import { ApiError } from "@/lib/api";
 
 /** Prefills the form from the curriculum. */
 function curriculumDefaults(
@@ -42,6 +44,7 @@ export default function EditCurriculumModal({
   curriculum,
 }: Props) {
   const { mutate: updateCurriculum, isPending } = useUpdateCurriculum();
+  const session = useModalSession();
 
   const methods = useForm<UpdateCurriculumFormData>({
     resolver: zodResolver(updateCurriculumSchema),
@@ -49,13 +52,19 @@ export default function EditCurriculumModal({
   });
   const { handleSubmit, reset } = methods;
 
-  // Refresh the prefilled values each time the modal opens.
+  // Seed the form when the modal opens (with the latest curriculum), not on
+  // every background refetch, so unsaved edits survive.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (open) reset(curriculumDefaults(curriculum));
+    if (open && !wasOpen.current) reset(curriculumDefaults(curriculum));
+    wasOpen.current = open;
   }, [open, curriculum, reset]);
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) reset(curriculumDefaults(curriculum));
+    if (!nextOpen) {
+      session.invalidate();
+      reset(curriculumDefaults(curriculum));
+    }
     onOpenChange(nextOpen);
   }
 
@@ -63,6 +72,7 @@ export default function EditCurriculumModal({
     // PATCH clears on null; an empty string is ambiguous.
     const code = values.code?.trim();
     const description = values.description?.trim();
+    const token = session.start();
 
     updateCurriculum(
       {
@@ -76,7 +86,15 @@ export default function EditCurriculumModal({
       {
         onSuccess: () => {
           toast.success("Curriculum updated");
-          handleOpenChange(false);
+
+          // Don't close a form the user reopened after starting this request.
+          if (session.isCurrent(token)) handleOpenChange(false);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't update the curriculum. Please try again.");
+          }
         },
       }
     );

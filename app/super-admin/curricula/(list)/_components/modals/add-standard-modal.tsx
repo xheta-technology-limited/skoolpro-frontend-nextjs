@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import FormModal from "@/components/ui/form-modal";
 import ModalActions from "@/app/super-admin/curricula/_components/modal-actions";
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { Input, Select, TextArea } from "@/components/ui/form";
 import { useCreateStandard } from "@/features/curricula/api/create-standard";
 import {
@@ -14,6 +15,7 @@ import {
   type CreateStandardFormData,
 } from "@/features/curricula/schemas/create-standard-schema";
 import type { Standard } from "@/features/curricula/types/api/standard-set";
+import { ApiError } from "@/lib/api";
 
 const DESCRIPTION_MAX = 5000;
 
@@ -62,6 +64,7 @@ export default function AddStandardModal({
   const { handleSubmit, reset } = methods;
 
   const { mutate: createStandard, isPending } = useCreateStandard();
+  const session = useModalSession();
 
   const options = useMemo(
     () => [
@@ -72,17 +75,30 @@ export default function AddStandardModal({
   );
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) reset();
+    if (!nextOpen) {
+      session.invalidate();
+      reset();
+    }
     onOpenChange(nextOpen);
   }
 
   const onSubmit = (values: CreateStandardFormData) => {
+    const token = session.start();
+
     createStandard(
       { standardSetId, data: values },
       {
         onSuccess: () => {
           toast.success("Standard added.");
-          handleOpenChange(false);
+
+          // Don't close a form the user reopened after starting this request.
+          if (session.isCurrent(token)) handleOpenChange(false);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't add the standard. Please try again.");
+          }
         },
       }
     );

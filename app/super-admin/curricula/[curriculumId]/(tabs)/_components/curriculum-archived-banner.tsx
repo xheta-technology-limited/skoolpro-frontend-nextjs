@@ -23,8 +23,8 @@ export default function CurriculumArchivedBanner({ curriculum }: Props) {
       <Text scale="footnote" className="text-[0.875rem] text-neutrals-700">
         <span className="font-semibold text-neutrals-900">Archived.</span> This
         curriculum is read-only and hidden from lists and pickers. Its primary
-        flags were cleared, so new schemes for {stage} have no default
-        curriculum until another one is made primary.
+        flags were cleared, so check that {stage} still has a primary
+        curriculum.
       </Text>
     </div>
   );

@@ -28,6 +28,7 @@ import type {
   SyllabusObjective,
   SyllabusTopicNode,
 } from "@/features/curricula/types/api/syllabus-topic";
+import { ApiError } from "@/lib/api";
 
 const DESCRIPTION_MAX = 200;
 
@@ -212,8 +213,12 @@ export default function AddObjectiveModal({
       }
 
       handleOpenChange(false);
-    } catch {
-      // The API client already surfaced the error; keep the modal open.
+    } catch (error) {
+      // The API client already toasts HTTP errors; surface only the ones it
+      // can't (e.g. a dropped connection) and keep the modal open.
+      if (!(error instanceof ApiError)) {
+        toast.error("Couldn't save the objective. Please try again.");
+      }
     }
   };
 

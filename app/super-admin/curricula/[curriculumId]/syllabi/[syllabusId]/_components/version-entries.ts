@@ -20,15 +20,6 @@ function formatTime(value: string): string {
   });
 }
 
-/** "just now" for the first minute, then the time. */
-function formatSaved(value: string): string {
-  const elapsed = Date.now() - new Date(value).getTime();
-
-  if (elapsed >= 0 && elapsed < 60_000) return "just now";
-
-  return formatTime(value);
-}
-
 function topicsLabel(count: number): string {
   return `${count} ${count === 1 ? "topic" : "topics"}`;
 }
@@ -56,7 +47,7 @@ export function buildVersionEntries(
         detail: sourceLabel
           ? `Editing · based on v${sourceLabel}`
           : "Editing · started empty",
-        meta: `Saved ${formatSaved(version.updated_at)} · ${topics}`,
+        meta: `Saved ${formatTime(version.updated_at)} · ${topics}`,
       };
     }
 

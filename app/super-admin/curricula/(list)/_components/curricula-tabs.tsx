@@ -27,7 +27,10 @@ export default function CurriculaTabs() {
           <button
             key={tab.href}
             type="button"
-            onClick={() => router.push(tab.href)}
+            onClick={() => {
+              // Already there: don't drop the current query string.
+              if (!isActive) router.push(tab.href);
+            }}
             className={cn(
               "flex-1 rounded-[24px] px-4 py-2 text-center text-[0.875rem] transition-colors",
               isActive
