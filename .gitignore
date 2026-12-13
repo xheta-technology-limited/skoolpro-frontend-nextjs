@@ -43,3 +43,6 @@ next-env.d.ts
 
 #dev
 shid.json
+
+# agent config
+/opencode.json
