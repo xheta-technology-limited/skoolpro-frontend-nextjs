@@ -2,8 +2,7 @@
 import { ModuleSearch } from "@/components/common";
 import { Text } from "@/components/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Input } from "@/components/ui/form";
-import { dashboardNavigation } from "@/config/super-admin-navigation";
+import { dashboardNavigation } from "@/config/teacher-navigation";
 import { useUserStore } from "@/features/user/user.store";
 import { getNameInitials } from "@/lib/helpers/get-name-initials";
 import { titleCase } from "@/lib/helpers/string-to-title-case";
