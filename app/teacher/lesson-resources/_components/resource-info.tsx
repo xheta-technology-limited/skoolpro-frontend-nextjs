@@ -1,0 +1,214 @@
+"use client";
+
+import { Text } from "@/components/ui";
+import { Button } from "@/components/ui/custom-button";
+import { cn } from "@/lib/utils";
+import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
+import { DocumentText, Export } from "iconsax-reactjs";
+import { formatSize, getKindStyle, getStatusStyle } from "./resource-styles";
+
+interface InfoFieldProps {
+  label: string;
+  value: string;
+  className?: string;
+}
+
+const InfoField = ({ label, value, className }: InfoFieldProps) => (
+  <div className={cn("flex min-w-0 flex-col gap-1", className)}>
+    <Text as="span" scale="captionMobile" className="text-neutrals-500">
+      {label}
+    </Text>
+    <Text as="span" scale="contentMobile" className="truncate text-neutrals-900">
+      {value}
+    </Text>
+  </div>
+);
+
+const formatUploadedDate = (value?: string | null): string => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
+const getHostname = (url: string): string => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+interface ResourceInfoProps {
+  resource: LearningResource;
+  usedInPlans?: number;
+  uploadedByName?: string;
+  className?: string;
+}
+
+export default function ResourceInfo({
+  resource,
+  usedInPlans,
+  uploadedByName,
+  className,
+}: ResourceInfoProps) {
+  const kindStyle = getKindStyle(resource.kind);
+  const statusStyle = getStatusStyle(resource.status);
+  const KindIcon = kindStyle.icon;
+
+  const kindLabel =
+    kindStyle.label ||
+    resource.kind_label ||
+    (resource.kind ? resource.kind.toUpperCase() : "FILE");
+
+  const fileName =
+    resource.original_filename ??
+    (resource.url ? getHostname(resource.url) : null);
+
+  const fileValue =
+    [
+      fileName,
+      resource.size_bytes != null ? formatSize(resource.size_bytes) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || "—";
+
+  const uploadedValue =
+    [uploadedByName, formatUploadedDate(resource.published_at ?? resource.created_at)]
+      .filter(Boolean)
+      .join(" · ") || "—";
+
+  const linkedValue =
+    usedInPlans != null
+      ? `${usedInPlans} lesson ${usedInPlans === 1 ? "plan" : "plans"}`
+      : "—";
+
+  const handleAction = () => {
+    alert("Not implemented");
+  };
+
+  return (
+    <div
+      className={cn(
+        "w-full rounded-[16px] border border-grays-borders bg-white p-5",
+        className
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span
+            className={cn(
+              "flex size-11 shrink-0 items-center justify-center rounded-ml",
+              kindStyle.tile
+            )}
+          >
+            <KindIcon variant="Bulk" size={24} className={kindStyle.accent} />
+          </span>
+          <Text
+            as="span"
+            scale="caption"
+            weight="accent"
+            className={cn("rounded-[6px] px-2 py-1 uppercase", kindStyle.badge)}
+          >
+            {kindLabel}
+          </Text>
+        </div>
+
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 rounded-[12px] px-2.5 py-0.5",
+            statusStyle.pill
+          )}
+        >
+          <span className={cn("size-1.5 rounded-full", statusStyle.dot)} />
+          <Text as="span" scale="captionMobile" className={statusStyle.text}>
+            {resource.status_label}
+          </Text>
+        </span>
+      </div>
+
+      <Text
+        as="h2"
+        scale="highlight"
+        weight="accent"
+        className="mt-4 text-neutrals-900"
+      >
+        {resource.title}
+      </Text>
+
+      {resource.description && (
+        <div className="mt-3 flex items-start gap-2 rounded-ml bg-primary-bg px-3 py-2.5">
+          <DocumentText
+            variant="Bulk"
+            size={14}
+            className="mt-0.5 shrink-0 text-neutrals-500"
+          />
+          <Text
+            as="span"
+            scale="captionMobile"
+            className="text-neutrals-700"
+          >
+            {resource.description}
+          </Text>
+        </div>
+      )}
+
+      <div className="my-4 border-t border-grays-borders" />
+
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <InfoField label="Subject" value={resource.subject?.name ?? "—"} />
+        <InfoField label="Arm" value={resource.class_section?.name ?? "Every arm"} />
+        <InfoField label="Topic" value={resource.topic?.title ?? "—"} />
+        <InfoField label="Linked in" value={linkedValue} />
+
+        <div className="col-span-2 flex flex-col gap-1">
+          <Text as="span" scale="captionMobile" className="text-neutrals-500">
+            File
+          </Text>
+          <div className="flex items-center gap-2 rounded-ml bg-primary-bg px-3 py-2.5">
+            <DocumentText
+              variant="Bulk"
+              size={14}
+              className="shrink-0 text-neutrals-500"
+            />
+            <Text
+              as="span"
+              scale="captionMobile"
+              className="truncate text-neutrals-700"
+            >
+              {fileValue}
+            </Text>
+          </div>
+        </div>
+
+        <InfoField label="Uploaded" value={uploadedValue} className="col-span-2" />
+      </div>
+
+      <div className="mt-5 border-t border-grays-borders pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            onClick={handleAction}
+            leftIcon={<Export variant="Bulk" size={18} />}
+          >
+            Open
+          </Button>
+          <Button size="sm" variant="secondary" onClick={handleAction}>
+            Edit
+          </Button>
+          <Button size="sm" variant="secondary" onClick={handleAction}>
+            Archive
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={handleAction}
+            className="ml-auto border-error-100! text-error-200! hover:bg-[#FDECEC]!"
+          >
+            Delete
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
