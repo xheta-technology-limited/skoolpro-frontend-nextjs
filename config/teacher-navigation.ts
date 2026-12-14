@@ -145,7 +145,7 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
   },
   {
     label: "Logout",
-    href: "/teacher/logout",
+    href: "",
     icon: LogoutCurve,
   },
 ];
