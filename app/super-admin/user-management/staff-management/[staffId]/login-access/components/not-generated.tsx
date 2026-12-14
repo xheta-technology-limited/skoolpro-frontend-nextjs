@@ -47,7 +47,7 @@ export default function NotGenerated({
   setDraftRoles,
 }: Props) {
   const [email, setEmail] = useState<string | undefined>(
-    profileData?.email || undefined
+    profileData?.email || ""
   );
   // const [selectedRoles, setSelectedRoles] = useState(dummyRoles);
   const [isOpen, setIsOpen] = useState(false);
