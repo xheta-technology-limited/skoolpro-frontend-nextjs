@@ -2,9 +2,11 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { AddSquare, ArrowRight3 } from "iconsax-reactjs";
+import { toast } from "sonner";
 
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { Spinner } from "@/components/animations";
-import { MiniSelector } from "@/components/common";
+import { DeleteModal, MiniSelector } from "@/components/common";
 import {
   RecordTableEmpty,
   RecordTableFrame,
@@ -12,11 +14,15 @@ import {
   RecordTableRow,
 } from "@/components/common/record-table-section/record-table-frame";
 import { Button } from "@/components/ui/custom-button";
+import { useDeleteSyllabus } from "@/features/curricula/api/delete-syllabus";
 import { useListSyllabi } from "@/features/curricula/api/list-syllabi";
 import { Syllabus } from "@/features/curricula/types/api/syllabus";
 import { useProgressRouter } from "@/features/page-loader";
+import { ApiError } from "@/lib/api";
 
 import AddSyllabusModal from "./modals/add-syllabus-modal";
+import RenameSyllabusModal from "./modals/rename-syllabus-modal";
+import SyllabusActionsMenu from "./syllabus-actions-menu";
 
 const ALL = "all";
 
@@ -24,7 +30,7 @@ const COLUMNS = ["Syllabus", "Level", "Published", "Draft", "Topics", "Action"];
 
 /** Syllabus / Level / Published / Draft / Topics / a fixed track for the action. */
 const GRID_TEMPLATE =
-  "minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,0.9fr) minmax(0,0.6fr) 150px";
+  "minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,0.9fr) minmax(0,0.6fr) 210px";
 
 /** Published version label, e.g. "V-1.2"; null when nothing is published. */
 function publishedLabel(syllabus: Syllabus): string | null {
@@ -50,6 +56,8 @@ export default function SyllabiTab({
   const [levelId, setLevelId] = useState(ALL);
   const [subjectId, setSubjectId] = useState(ALL);
   const [addOpen, setAddOpen] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<Syllabus | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Syllabus | null>(null);
   const router = useProgressRouter();
 
   const {
@@ -60,7 +68,36 @@ export default function SyllabiTab({
     refetch,
   } = useListSyllabi(curriculumId);
 
+  const { mutate: deleteSyllabus, isPending: isDeletingSyllabus } =
+    useDeleteSyllabus();
+
+  const deleteSession = useModalSession();
+
   const syllabi = useMemo(() => data ?? [], [data]);
+
+  const handleDeleteSyllabus = () => {
+    if (!deleteTarget) return;
+
+    const token = deleteSession.start();
+
+    deleteSyllabus(
+      { syllabusId: deleteTarget.id },
+      {
+        onSuccess: () => {
+          toast.success("Syllabus deleted");
+
+          // Don't close a confirmation the user reopened for another syllabus.
+          if (deleteSession.isCurrent(token)) setDeleteTarget(null);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't delete the syllabus. Please try again.");
+          }
+        },
+      }
+    );
+  };
 
   const levelOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -225,7 +262,7 @@ export default function SyllabiTab({
                         syllabus.current_version?.topics_count ??
                         "-"}
                     </div>
-                    <div className="flex items-center">
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() =>
@@ -238,6 +275,15 @@ export default function SyllabiTab({
                         Edit syllabus
                         <ArrowRight3 variant="Bulk" size={12} />
                       </button>
+                      {!readOnly && (
+                        <SyllabusActionsMenu
+                          label={syllabus.display_title}
+                          // Only allowed until a version is published.
+                          canDelete={!syllabus.current_version}
+                          onRename={() => setRenameTarget(syllabus)}
+                          onDelete={() => setDeleteTarget(syllabus)}
+                        />
+                      )}
                     </div>
                   </RecordTableRow>
                 );
@@ -251,6 +297,36 @@ export default function SyllabiTab({
         open={addOpen}
         onOpenChange={setAddOpen}
         curriculumId={curriculumId}
+      />
+
+      {renameTarget && (
+        <RenameSyllabusModal
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setRenameTarget(null);
+          }}
+          syllabus={renameTarget}
+        />
+      )}
+
+      <DeleteModal
+        open={Boolean(deleteTarget)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            deleteSession.invalidate();
+            setDeleteTarget(null);
+          }
+        }}
+        onConfirm={handleDeleteSyllabus}
+        title="Delete this syllabus?"
+        description={
+          deleteTarget
+            ? `“${deleteTarget.display_title}” will be removed. This is only possible while the syllabus has no published version.`
+            : ""
+        }
+        confirmText="Yes, delete"
+        cancelText="No, keep it"
+        loading={isDeletingSyllabus}
       />
     </>
   );
