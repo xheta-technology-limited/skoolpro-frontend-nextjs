@@ -52,6 +52,8 @@ export type LoginData = {
 
   created_by: string | null;
   modified_by: string | null;
+
+  password_change_token?: string;
 };
 
 export type MfaChallengeResponse = {
