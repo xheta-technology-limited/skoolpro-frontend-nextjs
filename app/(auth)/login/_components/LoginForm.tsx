@@ -59,7 +59,10 @@ const LoginForm = () => {
         }
         if ("first_name" in res) {
           updateUserData(res);
-          checkSchoolAndProceed();
+
+          res.active_role === "super-admin"
+            ? checkSchoolAndProceed()
+            : setModalOpen(true);
         }
       },
       onError: (res) => {
@@ -118,7 +121,12 @@ const LoginForm = () => {
       >
         <div className="flex justify-between gap-2 md:gap-6 items-center w-full">
           <Button
-            onClick={() => navigateOnLogin(userData?.active_role || "", router)}
+            onClick={() =>
+              navigateOnLogin(
+                userData?.active_role?.toLocaleLowerCase() || "",
+                router
+              )
+            }
             variant="secondary"
             size="lg"
             className="flex-1 min-w-0"
