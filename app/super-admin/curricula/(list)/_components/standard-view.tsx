@@ -4,10 +4,13 @@ import { useState, type ReactNode } from "react";
 import { AddSquare, DocumentUpload, Lock1 } from "iconsax-reactjs";
 import { toast } from "sonner";
 
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { Spinner } from "@/components/animations";
 import { DeleteModal } from "@/components/common";
 import { Text } from "@/components/ui";
 import { Button } from "@/components/ui/custom-button";
+import { useDeleteStandard } from "@/features/curricula/api/delete-standard";
+import { useDeleteStandardSet } from "@/features/curricula/api/delete-standard-set";
 import { useGetStandardSet } from "@/features/curricula/api/get-standard-set";
 import { useInstallStandardCatalogue } from "@/features/curricula/api/install-standard-catalogue";
 import { useListStandardCatalogues } from "@/features/curricula/api/list-standard-catalogues";
@@ -18,11 +21,14 @@ import {
   Standard,
   StandardSet,
 } from "@/features/curricula/types/api/standard-set";
+import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 import AddStandardModal from "./modals/add-standard-modal";
+import EditStandardModal from "./modals/edit-standard-modal";
 import ImportStandardsModal from "./modals/import-standards-modal";
 import RenameStandardSetModal from "./modals/rename-standard-set-modal";
+import StandardActionsMenu from "./standard-actions-menu";
 
 type BadgeTone = "info" | "muted";
 
@@ -33,6 +39,16 @@ const BADGE_TONES: Record<BadgeTone, string> = {
 
 const PILL_CLASS =
   "border-transparent! bg-white! text-primary-800! hover:bg-white!";
+
+const DANGER_PILL_CLASS =
+  "border-transparent! bg-white! text-[#D92D20]! hover:bg-white!";
+
+/** Row callbacks shared by a set's top-level standards and their children. */
+type StandardRowActions = {
+  editable: boolean;
+  onEdit: (standard: Standard) => void;
+  onDelete: (standard: Standard) => void;
+};
 
 const NAME_CLASS =
   "text-[0.875rem] font-normal leading-[1.2] text-neutrals-900";
@@ -221,10 +237,13 @@ function CatalogueCard({
 function StandardNode({
   standard,
   depth,
+  editable,
+  onEdit,
+  onDelete,
 }: {
   standard: Standard;
   depth: number;
-}) {
+} & StandardRowActions) {
   return (
     <>
       <div
@@ -248,16 +267,36 @@ function StandardNode({
           )}
         </div>
         {standard.retired && <Badge label="Retired" tone="muted" />}
+        {editable && (
+          <StandardActionsMenu
+            label={standard.code}
+            canDelete={standard.children.length === 0}
+            onEdit={() => onEdit(standard)}
+            onDelete={() => onDelete(standard)}
+          />
+        )}
       </div>
 
       {standard.children.map((child) => (
-        <StandardNode key={child.id} standard={child} depth={depth + 1} />
+        <StandardNode
+          key={child.id}
+          standard={child}
+          depth={depth + 1}
+          editable={editable}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       ))}
     </>
   );
 }
 
-function StandardGroup({ standard }: { standard: Standard }) {
+function StandardGroup({
+  standard,
+  editable,
+  onEdit,
+  onDelete,
+}: { standard: Standard } & StandardRowActions) {
   return (
     <div className="rounded-m border border-primary-100 bg-white px-3 py-2">
       <div className="flex items-center justify-between gap-3">
@@ -274,14 +313,31 @@ function StandardGroup({ standard }: { standard: Standard }) {
           {standard.retired && <Badge label="Retired" tone="muted" />}
         </div>
 
-        <Text scale="footnote" className="shrink-0 text-neutrals-600">
-          {plural(standard.children.length, "Standard")}
-        </Text>
+        <div className="flex shrink-0 items-center gap-2">
+          <Text scale="footnote" className="shrink-0 text-neutrals-600">
+            {plural(standard.children.length, "Standard")}
+          </Text>
+          {editable && (
+            <StandardActionsMenu
+              label={standard.code}
+              canDelete={standard.children.length === 0}
+              onEdit={() => onEdit(standard)}
+              onDelete={() => onDelete(standard)}
+            />
+          )}
+        </div>
       </div>
 
       <div className="mt-1">
         {standard.children.map((child) => (
-          <StandardNode key={child.id} standard={child} depth={1} />
+          <StandardNode
+            key={child.id}
+            standard={child}
+            depth={1}
+            editable={editable}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
         ))}
       </div>
     </div>
@@ -295,6 +351,11 @@ export default function StandardView() {
   const [importOpen, setImportOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [editStandard, setEditStandard] = useState<Standard | null>(null);
+  const [standardToDelete, setStandardToDelete] = useState<Standard | null>(
+    null
+  );
+  const [deleteSetOpen, setDeleteSetOpen] = useState(false);
 
   // Inactive sets stay in the list with an "Inactive" badge so they can be
   // reactivated; only the pickers hide them.
@@ -309,6 +370,16 @@ export default function StandardView() {
 
   const { mutate: updateStandardSet, isPending: isUpdatingSet } =
     useUpdateStandardSet();
+
+  const { mutate: deleteStandard, isPending: isDeletingStandard } =
+    useDeleteStandard();
+  const { mutate: deleteStandardSet, isPending: isDeletingSet } =
+    useDeleteStandardSet();
+
+  // One counter per dialog: closing the standard dialog must not stale a set
+  // deletion that is still in flight, and vice versa.
+  const deleteStandardSession = useModalSession();
+  const deleteSetSession = useModalSession();
 
   const sets = setsQuery.data ?? [];
   const catalogues = cataloguesQuery.data ?? [];
@@ -369,6 +440,56 @@ export default function StandardView() {
             active ? "Standard set reactivated" : "Standard set deactivated"
           );
           setDeactivateOpen(false);
+        },
+      }
+    );
+  };
+
+  const handleDeleteStandard = () => {
+    if (!standardToDelete) return;
+
+    const token = deleteStandardSession.start();
+
+    deleteStandard(
+      { standardId: standardToDelete.id },
+      {
+        onSuccess: () => {
+          toast.success("Standard deleted");
+
+          // Don't close a dialog the user reopened for another standard.
+          if (deleteStandardSession.isCurrent(token)) setStandardToDelete(null);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't delete the standard. Please try again.");
+          }
+        },
+      }
+    );
+  };
+
+  const handleDeleteSet = () => {
+    if (!selectedSet) return;
+
+    const token = deleteSetSession.start();
+
+    deleteStandardSet(
+      { standardSetId: selectedSet.id },
+      {
+        onSuccess: () => {
+          toast.success("Standard set deleted");
+
+          if (!deleteSetSession.isCurrent(token)) return;
+
+          setDeleteSetOpen(false);
+          // The selection falls back to the first remaining set.
+          setSelectedId(null);
+        },
+        onError: (error) => {
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't delete the standard set. Please try again.");
+          }
         },
       }
     );
@@ -487,6 +608,16 @@ export default function StandardView() {
                   >
                     Import
                   </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={!selectedSet}
+                    className={DANGER_PILL_CLASS}
+                    onClick={() => setDeleteSetOpen(true)}
+                  >
+                    Delete
+                  </Button>
                 </>
               )}
             </div>
@@ -506,7 +637,13 @@ export default function StandardView() {
             <SectionMessage>This set has no standards yet.</SectionMessage>
           ) : (
             detailQuery.data.standards.map((standard) => (
-              <StandardGroup key={standard.id} standard={standard} />
+              <StandardGroup
+                key={standard.id}
+                standard={standard}
+                editable={!selectedSet?.read_only}
+                onEdit={setEditStandard}
+                onDelete={setStandardToDelete}
+              />
             ))
           )}
         </Panel>
@@ -550,6 +687,57 @@ export default function StandardView() {
         confirmText="Yes, deactivate"
         cancelText="No, keep it"
         loading={isUpdatingSet}
+      />
+
+      {editStandard && (
+        <EditStandardModal
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setEditStandard(null);
+          }}
+          standard={editStandard}
+        />
+      )}
+
+      <DeleteModal
+        open={Boolean(standardToDelete)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            deleteStandardSession.invalidate();
+            setStandardToDelete(null);
+          }
+        }}
+        onConfirm={handleDeleteStandard}
+        title="Delete this standard?"
+        description={
+          standardToDelete
+            ? `“${standardToDelete.code} — ${standardToDelete.description}” will be removed from this set. Objectives that link to it block the delete.`
+            : ""
+        }
+        confirmText="Yes, delete"
+        cancelText="No, keep it"
+        loading={isDeletingStandard}
+      />
+
+      <DeleteModal
+        open={deleteSetOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) deleteSetSession.invalidate();
+          setDeleteSetOpen(nextOpen);
+        }}
+        onConfirm={handleDeleteSet}
+        title="Delete this standard set?"
+        description={
+          selectedSet
+            ? `“${selectedSet.name}” and its ${plural(
+                selectedSet.standards_count,
+                "standard"
+              )} will be removed. If objectives link to any of them the delete is blocked — deactivate the set instead.`
+            : ""
+        }
+        confirmText="Yes, delete"
+        cancelText="No, keep it"
+        loading={isDeletingSet}
       />
     </>
   );
