@@ -20,6 +20,7 @@ import { setFormErrors } from "@/lib/helpers/set-form-errors";
 import { navigateOnLogin } from "@/lib/helpers/navigate-on-login";
 import { Spinner } from "@/components/animations";
 import { useSchoolCheck } from "@/hooks/useSchoolCheck";
+import { toast } from "sonner";
 
 const LoginForm = () => {
   const router = useProgressRouter();
@@ -45,9 +46,24 @@ const LoginForm = () => {
           updateMFAData("available_methods", res.available_methods);
           router.replace("/mfa");
         }
+        if (
+          "must_change_password" in res &&
+          res.must_change_password === true
+        ) {
+          toast("Please change your password to continue");
+          sessionStorage.setItem(
+            "password-reset-token",
+            res.password_change_token || ""
+          );
+          router.push("/update-password?forced=true", {});
+          return;
+        }
         if ("first_name" in res) {
           updateUserData(res);
-          checkSchoolAndProceed();
+
+          res.active_role === "super-admin"
+            ? checkSchoolAndProceed()
+            : setModalOpen(true);
         }
       },
       onError: (res) => {
@@ -106,7 +122,12 @@ const LoginForm = () => {
       >
         <div className="flex justify-between gap-2 md:gap-6 items-center w-full">
           <Button
-            onClick={() => navigateOnLogin(userData?.active_role || "", router)}
+            onClick={() =>
+              navigateOnLogin(
+                userData?.active_role?.toLocaleLowerCase() || "",
+                router
+              )
+            }
             variant="secondary"
             size="lg"
             className="flex-1 min-w-0"
