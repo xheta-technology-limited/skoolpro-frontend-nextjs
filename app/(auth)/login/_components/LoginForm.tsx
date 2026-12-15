@@ -20,6 +20,7 @@ import { setFormErrors } from "@/lib/helpers/set-form-errors";
 import { navigateOnLogin } from "@/lib/helpers/navigate-on-login";
 import { Spinner } from "@/components/animations";
 import { useSchoolCheck } from "@/hooks/useSchoolCheck";
+import { toast } from "sonner";
 
 const LoginForm = () => {
   const router = useProgressRouter();
@@ -44,6 +45,17 @@ const LoginForm = () => {
           updateMFAData("challenge_id", res.challenge_id);
           updateMFAData("available_methods", res.available_methods);
           router.replace("/mfa");
+        }
+        if (
+          "must_change_password" in res &&
+          res.must_change_password === true
+        ) {
+          toast("Please change your password to continue");
+          sessionStorage.setItem(
+            "password-reset-token",
+            res.password_change_token || ""
+          );
+          router.push("/update-password?forced=true", {});
         }
         if ("first_name" in res) {
           updateUserData(res);
