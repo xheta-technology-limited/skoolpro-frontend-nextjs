@@ -56,6 +56,7 @@ const LoginForm = () => {
             res.password_change_token || ""
           );
           router.push("/update-password?forced=true", {});
+          return;
         }
         if ("first_name" in res) {
           updateUserData(res);
