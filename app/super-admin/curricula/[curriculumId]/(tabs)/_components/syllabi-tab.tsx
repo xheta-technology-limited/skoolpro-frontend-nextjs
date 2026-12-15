@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import { AddSquare, ArrowRight3 } from "iconsax-reactjs";
 import { toast } from "sonner";
 
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { Spinner } from "@/components/animations";
 import { DeleteModal, MiniSelector } from "@/components/common";
 import {
@@ -17,6 +18,7 @@ import { useDeleteSyllabus } from "@/features/curricula/api/delete-syllabus";
 import { useListSyllabi } from "@/features/curricula/api/list-syllabi";
 import { Syllabus } from "@/features/curricula/types/api/syllabus";
 import { useProgressRouter } from "@/features/page-loader";
+import { ApiError } from "@/lib/api";
 
 import AddSyllabusModal from "./modals/add-syllabus-modal";
 import RenameSyllabusModal from "./modals/rename-syllabus-modal";
@@ -69,17 +71,29 @@ export default function SyllabiTab({
   const { mutate: deleteSyllabus, isPending: isDeletingSyllabus } =
     useDeleteSyllabus();
 
+  const deleteSession = useModalSession();
+
   const syllabi = useMemo(() => data ?? [], [data]);
 
   const handleDeleteSyllabus = () => {
     if (!deleteTarget) return;
+
+    const token = deleteSession.start();
 
     deleteSyllabus(
       { syllabusId: deleteTarget.id },
       {
         onSuccess: () => {
           toast.success("Syllabus deleted");
-          setDeleteTarget(null);
+
+          // Don't close a confirmation the user reopened for another syllabus.
+          if (deleteSession.isCurrent(token)) setDeleteTarget(null);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't delete the syllabus. Please try again.");
+          }
         },
       }
     );
@@ -298,7 +312,10 @@ export default function SyllabiTab({
       <DeleteModal
         open={Boolean(deleteTarget)}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen) setDeleteTarget(null);
+          if (!nextOpen) {
+            deleteSession.invalidate();
+            setDeleteTarget(null);
+          }
         }}
         onConfirm={handleDeleteSyllabus}
         title="Delete this syllabus?"

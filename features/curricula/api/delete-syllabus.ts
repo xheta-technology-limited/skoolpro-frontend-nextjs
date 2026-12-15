@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ServerErrorResponse } from "@/types/api";
-import { syllabusKeys } from "./query-keys";
+import { curriculumKeys, syllabusKeys } from "./query-keys";
 
 type DeleteSyllabusVariables = {
   syllabusId: string;
@@ -25,6 +25,8 @@ export const useDeleteSyllabus = () => {
     mutationFn: deleteSyllabus,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: syllabusKeys.all });
+      // Also refreshes the detail badge's syllabi_count and the list counts.
+      queryClient.invalidateQueries({ queryKey: curriculumKeys.all });
     },
   });
 };

@@ -95,7 +95,7 @@ export default function RenameSyllabusModal({
           <div className="flex flex-col gap-1">
             <Input name="title" label="Syllabus title" />
             <span className="text-[0.75rem] text-neutrals-600">
-              Leave it empty to use the default title: {syllabus.display_title}
+              Leave it empty to use the generated default title.
             </span>
           </div>
 

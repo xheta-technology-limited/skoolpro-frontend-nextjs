@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { AddSquare, DocumentUpload, Lock1 } from "iconsax-reactjs";
 import { toast } from "sonner";
 
+import { useModalSession } from "@/app/super-admin/curricula/_components/use-modal-session";
 import { Spinner } from "@/components/animations";
 import { DeleteModal } from "@/components/common";
 import { Text } from "@/components/ui";
@@ -20,6 +21,7 @@ import {
   Standard,
   StandardSet,
 } from "@/features/curricula/types/api/standard-set";
+import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 import AddStandardModal from "./modals/add-standard-modal";
@@ -374,6 +376,11 @@ export default function StandardView() {
   const { mutate: deleteStandardSet, isPending: isDeletingSet } =
     useDeleteStandardSet();
 
+  // One counter per dialog: closing the standard dialog must not stale a set
+  // deletion that is still in flight, and vice versa.
+  const deleteStandardSession = useModalSession();
+  const deleteSetSession = useModalSession();
+
   const sets = setsQuery.data ?? [];
   const catalogues = cataloguesQuery.data ?? [];
 
@@ -441,12 +448,22 @@ export default function StandardView() {
   const handleDeleteStandard = () => {
     if (!standardToDelete) return;
 
+    const token = deleteStandardSession.start();
+
     deleteStandard(
       { standardId: standardToDelete.id },
       {
         onSuccess: () => {
           toast.success("Standard deleted");
-          setStandardToDelete(null);
+
+          // Don't close a dialog the user reopened for another standard.
+          if (deleteStandardSession.isCurrent(token)) setStandardToDelete(null);
+        },
+        onError: (error) => {
+          // lib/api already toasts HTTP errors; surface only the ones it can't.
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't delete the standard. Please try again.");
+          }
         },
       }
     );
@@ -455,14 +472,24 @@ export default function StandardView() {
   const handleDeleteSet = () => {
     if (!selectedSet) return;
 
+    const token = deleteSetSession.start();
+
     deleteStandardSet(
       { standardSetId: selectedSet.id },
       {
         onSuccess: () => {
           toast.success("Standard set deleted");
+
+          if (!deleteSetSession.isCurrent(token)) return;
+
           setDeleteSetOpen(false);
           // The selection falls back to the first remaining set.
           setSelectedId(null);
+        },
+        onError: (error) => {
+          if (!(error instanceof ApiError)) {
+            toast.error("Couldn't delete the standard set. Please try again.");
+          }
         },
       }
     );
@@ -675,7 +702,10 @@ export default function StandardView() {
       <DeleteModal
         open={Boolean(standardToDelete)}
         onOpenChange={(nextOpen) => {
-          if (!nextOpen) setStandardToDelete(null);
+          if (!nextOpen) {
+            deleteStandardSession.invalidate();
+            setStandardToDelete(null);
+          }
         }}
         onConfirm={handleDeleteStandard}
         title="Delete this standard?"
@@ -691,7 +721,10 @@ export default function StandardView() {
 
       <DeleteModal
         open={deleteSetOpen}
-        onOpenChange={setDeleteSetOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) deleteSetSession.invalidate();
+          setDeleteSetOpen(nextOpen);
+        }}
         onConfirm={handleDeleteSet}
         title="Delete this standard set?"
         description={
