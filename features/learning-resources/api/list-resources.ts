@@ -4,15 +4,20 @@ import { PaginationMeta, ServerErrorResponse } from "@/types/api";
 import { learningResourceKeys } from "./query-keys";
 import { LearningResource } from "../types/api/learning-resource";
 
-interface LearningResourcesResponse {
+export interface LearningResourcesResponse {
   data: LearningResource[];
   meta: PaginationMeta;
 }
 
 export type ListLearningResourcesParams = {
-  search?: string;
-  page?: number;
-  [key: string]: string | number | undefined;
+  subject_level_assignment_id?: string;
+  class_section_id?: string;
+  curriculum_topic_id?: string;
+  kind?: LearningResource["kind"];
+  status?: string;
+  q?: string;
+  mine?: boolean;
+  per_page?: number;
 };
 
 export const listResources = (
@@ -40,11 +45,7 @@ export const useListResources = (
 ) => {
   return useQuery<LearningResourcesResponse, ServerErrorResponse>({
     queryFn: () => listResources(params),
-    queryKey: params?.search
-      ? learningResourceKeys.filtered(params.search, params.page)
-      : params?.page !== undefined
-      ? learningResourceKeys.byPage(params.page)
-      : learningResourceKeys.all,
+    queryKey: learningResourceKeys.list(params),
     ...options,
   });
 };

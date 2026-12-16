@@ -4,11 +4,7 @@ import { Text } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { Data, Link2, PresentionChart } from "iconsax-reactjs";
-import {
-  formatSize,
-  getKindStyle,
-  getStatusStyle,
-} from "./resource-styles";
+import { formatSize, getKindStyle, getStatusStyle } from "./resource-styles";
 
 const getHostname = (url: string): string => {
   try {
@@ -42,13 +38,15 @@ export default function ResourceCard({
     resource.kind_label ||
     (resource.kind ? resource.kind.toUpperCase() : "FILE");
 
-  const subtitle = [resource.topic?.title, resource.class_section?.name ?? resource.subject?.name]
+  const subtitle = [
+    resource.topic?.title,
+    resource.class_section?.name ?? resource.subject?.name,
+  ]
     .filter(Boolean)
     .join(" · ");
 
-  const linkHost = resource.kind === "link" && resource.url
-    ? getHostname(resource.url)
-    : null;
+  const linkHost =
+    resource.kind === "link" && resource.url ? getHostname(resource.url) : null;
 
   return (
     <button
@@ -70,7 +68,7 @@ export default function ResourceCard({
             kindStyle.tile
           )}
         >
-          <KindIcon variant="Bulk" size={24} className={kindStyle.accent} />
+          <KindIcon size={24} className={kindStyle.accent} />
         </span>
 
         <span className="flex min-w-0 flex-1 flex-col">
@@ -87,7 +85,10 @@ export default function ResourceCard({
               as="span"
               scale="footnote"
               weight="accent"
-              className={cn("rounded-[6px] px-1.5 py-0.5 uppercase", kindStyle.badge)}
+              className={cn(
+                "rounded-[6px] px-1.5 py-0.5 uppercase",
+                kindStyle.badge
+              )}
             >
               {kindLabel}
             </Text>
@@ -131,7 +132,9 @@ export default function ResourceCard({
                   weight="accent"
                   className="text-primary-500"
                 >
-                  {`Used in ${usedInPlans} ${usedInPlans === 1 ? "plan" : "plans"}`}
+                  {`Used in ${usedInPlans} ${
+                    usedInPlans === 1 ? "plan" : "plans"
+                  }`}
                 </Text>
               </span>
             )}
@@ -145,11 +148,7 @@ export default function ResourceCard({
           )}
         >
           <span className={cn("size-1.5 rounded-full", statusStyle.dot)} />
-          <Text
-            as="span"
-            scale="captionMobile"
-            className={statusStyle.text}
-          >
+          <Text as="span" scale="captionMobile" className={statusStyle.text}>
             {resource.status_label}
           </Text>
         </span>

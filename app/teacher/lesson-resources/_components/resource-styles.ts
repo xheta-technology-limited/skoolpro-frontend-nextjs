@@ -3,11 +3,17 @@ import {
   Document,
   DocumentText,
   Gallery,
-  Link2,
+  Link1,
   PresentionChart,
-  VideoCircle,
+  PlayCircle,
   type Icon,
 } from "iconsax-reactjs";
+
+import { IconBrandYoutube, IconMusic, IconWaveform } from "@tabler/icons-react";
+import {
+  FilePdfIcon,
+  MicrosoftPowerpointLogoIcon,
+} from "@phosphor-icons/react";
 
 export type KindStyle = {
   icon: Icon;
@@ -19,7 +25,7 @@ export type KindStyle = {
 
 export const KIND_STYLES: Record<string, KindStyle> = {
   pdf: {
-    icon: DocumentText,
+    icon: FilePdfIcon,
     tile: "bg-[#FDECEC]",
     accent: "text-error-200",
     badge: "bg-[#FDECEC] text-error-200",
@@ -33,14 +39,14 @@ export const KIND_STYLES: Record<string, KindStyle> = {
     label: "DOC",
   },
   video: {
-    icon: VideoCircle,
+    icon: PlayCircle,
     tile: "bg-primary-bg",
     accent: "text-primary-400",
     badge: "bg-primary-bg text-primary-500",
     label: "VID",
   },
   link: {
-    icon: Link2,
+    icon: Link1,
     tile: "bg-[#EDFDFA]",
     accent: "text-success-200",
     badge: "bg-[#EDFDFA] text-success-200",
@@ -61,21 +67,21 @@ export const KIND_STYLES: Record<string, KindStyle> = {
     label: "PPT",
   },
   ppt: {
-    icon: PresentionChart,
+    icon: MicrosoftPowerpointLogoIcon,
     tile: "bg-secondary-100",
     accent: "text-warning-200",
     badge: "bg-secondary-100 text-warning-200",
     label: "PPT",
   },
   audio: {
-    icon: AudioSquare,
+    icon: IconWaveform,
     tile: "bg-primary-bg",
     accent: "text-primary-300",
     badge: "bg-primary-bg text-primary-400",
     label: "MP3",
   },
   mp3: {
-    icon: AudioSquare,
+    icon: IconMusic,
     tile: "bg-primary-bg",
     accent: "text-primary-300",
     badge: "bg-primary-bg text-primary-400",

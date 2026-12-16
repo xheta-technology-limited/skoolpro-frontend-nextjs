@@ -11,6 +11,9 @@ import { useProgressRouter } from "@/features/page-loader";
 import AddResourceModal from "./_components/modals/add-resource";
 import ToggleSwitch from "@/components/common/toggle-switch/toggle-switch";
 import { useListResources } from "@/features/learning-resources/api/list-resources";
+import { Spinner } from "@/components/animations";
+import Main from "./_components/main";
+import { NoData } from "@/components/icons";
 
 export default function Page() {
   return (
@@ -39,8 +42,10 @@ function LessonResources() {
   const topicOptions = [{ value: "all", label: "All topics" }];
   const kindOptions = [{ value: "all", label: "All kinds" }];
 
-  const [searchFilter, setSearchFilter] = useState("");
-  const {} = useListResources({ search: searchFilter, page });
+  const [searchFilter, setSearchFilter] = useState<string | undefined>(
+    undefined
+  );
+  const serverData = useListResources({ q: searchFilter });
 
   return (
     <div>
@@ -71,18 +76,44 @@ function LessonResources() {
         <div className="flex items-center gap-2 md:gap-6">
           <MiniSelector items={levelOptions} defaultValue={"all"} />
           <MiniSelector items={armOptions} defaultValue={"all"} />
-
           <MiniSelector items={topicOptions} defaultValue={"all"} />
-
           <MiniSelector items={kindOptions} defaultValue={"all"} />
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-6">
         <ToggleSwitch label="Mine only" />
         <Text className="text-neutrals-700" scale={"caption"}>
           {"Showing {x} resources"}
         </Text>
+      </div>
+
+      <div className="w-full">
+        {serverData.isLoading ? (
+          <div className="w-full flex items-center justify-center py-7">
+            <Spinner size={70} />
+          </div>
+        ) : serverData.error ? (
+          <div className="w-fit mx-auto">
+            {" "}
+            <NoData
+              variant="signal"
+              title="Something went Wrong"
+              subTitle={serverData.error.message || ""}
+              className="w-97.5 h-143.75"
+            />
+            <Button
+              className="mt-3 w-full"
+              loading={serverData.isFetching}
+              onClick={() => serverData.refetch()}
+              size="lg"
+            >
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <Main data={serverData} />
+        )}
       </div>
     </div>
   );

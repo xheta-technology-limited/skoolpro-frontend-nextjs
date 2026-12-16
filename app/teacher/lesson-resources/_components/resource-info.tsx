@@ -1,11 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Text } from "@/components/ui";
 import { Button } from "@/components/ui/custom-button";
 import { cn } from "@/lib/utils";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { DocumentText, Export } from "iconsax-reactjs";
 import { formatSize, getKindStyle, getStatusStyle } from "./resource-styles";
+import FormModal from "@/components/ui/form-modal";
+import useIsBelowBreakpoint from "@/hooks/use-is-below-breakpoint";
 
 interface InfoFieldProps {
   label: string;
@@ -18,7 +21,11 @@ const InfoField = ({ label, value, className }: InfoFieldProps) => (
     <Text as="span" scale="captionMobile" className="text-neutrals-500">
       {label}
     </Text>
-    <Text as="span" scale="contentMobile" className="truncate text-neutrals-900">
+    <Text
+      as="span"
+      scale="contentMobile"
+      className="truncate text-neutrals-900"
+    >
       {value}
     </Text>
   </div>
@@ -41,12 +48,31 @@ const getHostname = (url: string): string => {
 
 interface ResourceInfoProps {
   resource: LearningResource;
+  onOpenChange: () => void;
   usedInPlans?: number;
   uploadedByName?: string;
   className?: string;
 }
 
-export default function ResourceInfo({
+export default function ResourceInfo({ ...props }: ResourceInfoProps) {
+  const isBelowLg = useIsBelowBreakpoint(1024);
+
+  return (
+    <>
+      {isBelowLg && (
+        <FormModal open title={""} onOpenChange={() => props.onOpenChange()}>
+          <Layout {...props} />
+        </FormModal>
+      )}
+
+      <div className="hidden lg:block">
+        <Layout className="max-w-112.5" {...props} />
+      </div>
+    </>
+  );
+}
+
+function Layout({
   resource,
   usedInPlans,
   uploadedByName,
@@ -74,7 +100,10 @@ export default function ResourceInfo({
       .join(" · ") || "—";
 
   const uploadedValue =
-    [uploadedByName, formatUploadedDate(resource.published_at ?? resource.created_at)]
+    [
+      uploadedByName,
+      formatUploadedDate(resource.published_at ?? resource.created_at),
+    ]
       .filter(Boolean)
       .join(" · ") || "—";
 
@@ -90,7 +119,7 @@ export default function ResourceInfo({
   return (
     <div
       className={cn(
-        "w-full rounded-[16px] border border-grays-borders bg-white p-5",
+        "w-full h-fit rounded-[16px] border border-grays-borders bg-white p-5",
         className
       )}
     >
@@ -143,11 +172,7 @@ export default function ResourceInfo({
             size={14}
             className="mt-0.5 shrink-0 text-neutrals-500"
           />
-          <Text
-            as="span"
-            scale="captionMobile"
-            className="text-neutrals-700"
-          >
+          <Text as="span" scale="captionMobile" className="text-neutrals-700">
             {resource.description}
           </Text>
         </div>
@@ -157,7 +182,10 @@ export default function ResourceInfo({
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-4">
         <InfoField label="Subject" value={resource.subject?.name ?? "—"} />
-        <InfoField label="Arm" value={resource.class_section?.name ?? "Every arm"} />
+        <InfoField
+          label="Arm"
+          value={resource.class_section?.name ?? "Every arm"}
+        />
         <InfoField label="Topic" value={resource.topic?.title ?? "—"} />
         <InfoField label="Linked in" value={linkedValue} />
 
@@ -181,7 +209,11 @@ export default function ResourceInfo({
           </div>
         </div>
 
-        <InfoField label="Uploaded" value={uploadedValue} className="col-span-2" />
+        <InfoField
+          label="Uploaded"
+          value={uploadedValue}
+          className="col-span-2"
+        />
       </div>
 
       <div className="mt-5 border-t border-grays-borders pt-4">
