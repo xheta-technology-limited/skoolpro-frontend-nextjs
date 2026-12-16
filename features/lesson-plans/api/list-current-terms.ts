@@ -15,7 +15,9 @@ import { lessonPlanKeys } from "./query-keys";
  * the lesson-plan feature doesn't import across a feature boundary.
  */
 export const listCurrentTerms = (): Promise<AcademicTerm[]> => {
-  return api.get("academic-years/current/terms");
+  // Optional context for the term picker: a role without the admin permission
+  // gets 403 here, and the screen explains itself inline instead of toasting.
+  return api.get("academic-years/current/terms", { silent: true });
 };
 
 /** Query hook for the current year's terms. */

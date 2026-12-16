@@ -316,10 +316,14 @@ export default function NewLessonPlanView() {
   );
 
   const isSaving = pendingMode !== null;
-  const canPlan =
-    Boolean(teachingQuery.data) &&
-    termOptions.length > 0 &&
-    allocations.length > 0;
+  const canPlan = Boolean(teachingQuery.data) && allocations.length > 0;
+  const termError = term
+    ? undefined
+    : termsQuery.isError
+      ? "Couldn't load this year's terms. Ask an administrator to set the current term."
+      : termsQuery.isSuccess && termsQuery.data.length === 0
+        ? "No terms are set up for this academic year yet. Ask an administrator to add them."
+        : undefined;
 
   return (
     <FormProvider {...form}>
@@ -363,7 +367,7 @@ export default function NewLessonPlanView() {
           </Button>
         </div>
 
-        {teachingQuery.isPending || termsQuery.isLoading ? (
+        {teachingQuery.isPending ? (
           <section className="flex justify-center rounded-ml bg-white py-16">
             <Spinner size={60} />
           </section>
@@ -386,25 +390,6 @@ export default function NewLessonPlanView() {
           <BlockedNotice message="There is no current academic year yet, so plans can't be dated. Ask an administrator to activate one." />
         ) : allocations.length === 0 ? (
           <BlockedNotice message="You don't have a class assigned for this term yet. A lesson plan is written against one of your teaching allocations." />
-        ) : termOptions.length === 0 ? (
-          termsQuery.isError ? (
-            <section className="flex flex-col items-center gap-3 rounded-ml bg-white py-12">
-              <Text scale="content" className="text-neutrals-700">
-                Couldn&apos;t load your school&apos;s terms.
-              </Text>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                loading={termsQuery.isFetching}
-                onClick={() => termsQuery.refetch()}
-              >
-                Retry
-              </Button>
-            </section>
-          ) : (
-            <BlockedNotice message="Your school's academic year has no terms yet, so a plan can't be dated. Ask an administrator to add them." />
-          )
         ) : (
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -412,6 +397,7 @@ export default function NewLessonPlanView() {
                 allocations={allocations}
                 termOptions={termOptions}
                 isTermLoading={termsQuery.isLoading}
+                termError={termError}
                 topicOptions={topicOptions}
                 hasSyllabus={Boolean(versionId)}
                 isSyllabusPending={Boolean(versionId) && treeQuery.isPending}

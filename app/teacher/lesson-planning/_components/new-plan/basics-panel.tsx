@@ -14,6 +14,8 @@ type BasicsPanelProps = {
   /** Terms of the current year; one option when `/me/teaching` names the term. */
   termOptions: SelectOption[];
   isTermLoading: boolean;
+  /** Set when the terms can't be read or the year has none; shown inline. */
+  termError?: string;
   topicOptions: SelectOption[];
   hasSyllabus: boolean;
   isSyllabusPending: boolean;
@@ -29,6 +31,7 @@ export default function BasicsPanel({
   allocations,
   termOptions,
   isTermLoading,
+  termError,
   topicOptions,
   hasSyllabus,
   isSyllabusPending,
@@ -85,6 +88,10 @@ export default function BasicsPanel({
           )}
         />
       </div>
+
+      {termError && (
+        <p className="-mt-2 text-[12px] text-warning-300">{termError}</p>
+      )}
 
       <Controller
         name="curriculum_topic_id"
