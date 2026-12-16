@@ -46,15 +46,6 @@ const STEP_STATES: Record<LessonPlanStatus, Record<Step, StepState>> = {
   },
 };
 
-/** The wash behind the current cell; the design only draws the returned one. */
-const CURRENT_BACKGROUND: Record<LessonPlanStatus, string> = {
-  draft: "bg-primary-bg",
-  submitted: "bg-primary-bg",
-  awaiting_principal: "bg-primary-bg",
-  returned: "bg-error-bg",
-  published: "bg-ok/10",
-};
-
 /**
  * Where the plan sits in the review cycle: passed steps carry a tick and a green
  * label, the current one is tinted and semibold, and upcoming steps stay grey.
@@ -77,7 +68,7 @@ export default function LessonPlanStepper({
             aria-current={isCurrent ? "step" : undefined}
             className={cn(
               "flex flex-1 flex-col gap-0.5 px-3.5 py-2.5",
-              isCurrent && CURRENT_BACKGROUND[status]
+              isCurrent && "bg-error-bg"
             )}
           >
             {isPassed && (
