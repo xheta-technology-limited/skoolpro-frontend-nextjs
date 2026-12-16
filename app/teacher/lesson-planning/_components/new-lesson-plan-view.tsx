@@ -195,32 +195,28 @@ export default function NewLessonPlanView() {
   const treeQuery = useSyllabusTree(versionId);
   const schemeQuery = useSchemeOfWork(schemeId);
 
-  // `/me/teaching` leaves the term empty when today falls between terms (a
-  // break, say). Only then is it worth fetching the year's terms to pick from;
-  // with no current year there is nothing to fetch.
-  const termsQuery = useListCurrentTerms({
-    enabled:
-      teachingQuery.isSuccess &&
-      Boolean(teachingQuery.data?.academic_year) &&
-      !term,
-  });
+  // The year's terms fill the Term picker; `/me/teaching` only names one when
+  // today falls inside it, so the picker also allows planning for a future one.
+  const termsQuery = useListCurrentTerms();
 
   const termOptions = useMemo<SelectOption[]>(() => {
-    if (term) {
-      return [
-        {
-          value: term.id,
-          label: academicYear
-            ? `${term.name} · ${academicYear.name}`
-            : term.name,
-        },
-      ];
+    const terms = termsQuery.data ?? [];
+    if (terms.length > 0) {
+      return terms.map((item) => ({ value: item.id, label: item.name }));
     }
 
-    return (termsQuery.data ?? []).map((item) => ({
-      value: item.id,
-      label: item.name,
-    }));
+    // If the list can't be read but the teaching context names a term, keep it
+    // usable so the plan can still be saved against the running term.
+    return term
+      ? [
+          {
+            value: term.id,
+            label: academicYear
+              ? `${term.name} · ${academicYear.name}`
+              : term.name,
+          },
+        ]
+      : [];
   }, [term, academicYear, termsQuery.data]);
 
   const defaultTermId = term?.id ?? pickDefaultTerm(termsQuery.data ?? [])?.id;

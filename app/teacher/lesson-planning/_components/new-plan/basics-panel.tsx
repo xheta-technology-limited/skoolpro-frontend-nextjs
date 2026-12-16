@@ -81,9 +81,9 @@ export default function BasicsPanel({
               isLoading={isTermLoading}
               value={field.value}
               onChange={field.onChange}
-              // One term means there is nothing to choose; show it read-only
-              // like the design, and only open the picker when a choice exists.
-              disabled={isTermLoading || termOptions.length <= 1}
+              // The teacher picks the term, including one they're planning
+              // ahead for; only disabled while there is nothing to choose.
+              disabled={isTermLoading || termOptions.length === 0}
             />
           )}
         />
