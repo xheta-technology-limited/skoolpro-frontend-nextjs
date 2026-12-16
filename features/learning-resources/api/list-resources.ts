@@ -15,7 +15,7 @@ export type ListLearningResourcesParams = {
   [key: string]: string | number | undefined;
 };
 
-export const getResources = (
+export const listResources = (
   params?: ListLearningResourcesParams
 ): Promise<LearningResourcesResponse> => {
   const searchParams = new URLSearchParams();
@@ -27,15 +27,19 @@ export const getResources = (
     }
   }
   const query = searchParams.toString();
-  return api.get(`learning-resources${query ? `?${query}` : ""}`, { raw: true });
+  return api.get(`learning-resources${query ? `?${query}` : ""}`, {
+    raw: true,
+  });
 };
 
-export const useGetResources = (
+export const useListResources = (
   params?: ListLearningResourcesParams,
-  options?: Partial<UseQueryOptions<LearningResourcesResponse, ServerErrorResponse>>
+  options?: Partial<
+    UseQueryOptions<LearningResourcesResponse, ServerErrorResponse>
+  >
 ) => {
   return useQuery<LearningResourcesResponse, ServerErrorResponse>({
-    queryFn: () => getResources(params),
+    queryFn: () => listResources(params),
     queryKey: params?.search
       ? learningResourceKeys.filtered(params.search, params.page)
       : params?.page !== undefined

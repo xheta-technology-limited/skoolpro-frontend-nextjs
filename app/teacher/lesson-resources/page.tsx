@@ -9,6 +9,8 @@ import { Suspense, useState } from "react";
 import { Text } from "@/components/ui";
 import { useProgressRouter } from "@/features/page-loader";
 import AddResourceModal from "./_components/modals/add-resource";
+import ToggleSwitch from "@/components/common/toggle-switch/toggle-switch";
+import { useListResources } from "@/features/learning-resources/api/list-resources";
 
 export default function Page() {
   return (
@@ -38,9 +40,16 @@ function LessonResources() {
   const kindOptions = [{ value: "all", label: "All kinds" }];
 
   const [searchFilter, setSearchFilter] = useState("");
+  const {} = useListResources({ search: searchFilter, page });
 
   return (
     <div>
+      <AddResourceModal
+        open={isAddResourceOpen}
+        onOpenChange={(open) => {
+          if (!open) closeAddResource();
+        }}
+      />
       <HeaderPlusCTA className="mb-6" header="Learning resource" variant="md">
         <Button
           onClick={openAddResource}
@@ -70,21 +79,11 @@ function LessonResources() {
       </div>
 
       <div className="flex items-center justify-between">
-        <div className="gap-2 flex items-center">
-          <button>toggle goes here</button>
-          <span className="text-[13px] text-neutrals-700">Mine only</span>
-        </div>
+        <ToggleSwitch label="Mine only" />
         <Text className="text-neutrals-700" scale={"caption"}>
           {"Showing {x} resources"}
         </Text>
       </div>
-
-      <AddResourceModal
-        open={isAddResourceOpen}
-        onOpenChange={(open) => {
-          if (!open) closeAddResource();
-        }}
-      />
     </div>
   );
 }
