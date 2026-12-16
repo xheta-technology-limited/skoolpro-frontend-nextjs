@@ -58,3 +58,68 @@ export type LessonPlanListResponse = {
   };
   meta: PaginationMeta;
 };
+
+/** One objective on a plan: taken from the syllabus, or the teacher's wording. */
+export type LessonPlanObjective = {
+  id: string;
+  learning_objective_id: string | null;
+  custom_statement: string | null;
+  /** The text to show, whichever kind of objective it is. */
+  statement: string;
+  bloom_level: string | null;
+  sequence: number;
+};
+
+/** One activity row on a plan. */
+export type LessonPlanActivity = {
+  title: string;
+  description: string | null;
+  duration_minutes: number | null;
+};
+
+/** The full plan the detail and write endpoints return. */
+export type LessonPlanDetail = LessonPlanListItem & {
+  objectives: LessonPlanObjective[];
+  teaching_methods: string[];
+  teaching_resources: string | null;
+  introduction: string | null;
+  activities: LessonPlanActivity[];
+  assessment: string | null;
+  homework: string | null;
+  reflection: string | null;
+  ai_generated: boolean;
+  created_by: string;
+  submitted_at: string | null;
+  published_at: string | null;
+};
+
+/** One activity in a create request. */
+export type LessonPlanActivityInput = {
+  title: string;
+  description?: string | null;
+  duration_minutes?: number | null;
+};
+
+/** One objective in a create request: a syllabus id, or a custom statement. */
+export type LessonPlanObjectiveInput =
+  | { learning_objective_id: string }
+  | { custom_statement: string };
+
+/** Body for `POST /lesson-plans`, sent as snake_case like the backend. */
+export type CreateLessonPlanPayload = {
+  teaching_allocation_id: string;
+  academic_term_id: string;
+  curriculum_topic_id: string;
+  title: string;
+  duration_minutes: number;
+  scheme_entry_id?: string | null;
+  planned_date?: string | null;
+  week_number?: number | null;
+  teaching_methods?: string[] | null;
+  teaching_resources?: string | null;
+  introduction?: string | null;
+  activities?: LessonPlanActivityInput[] | null;
+  assessment?: string | null;
+  homework?: string | null;
+  objectives?: LessonPlanObjectiveInput[] | null;
+};

@@ -9,4 +9,9 @@ export const lessonPlanKeys = {
   detail: (planId: string) => ["lesson-plans", "detail", planId] as const,
   /** Key for the method list and the `ai_generation_enabled` flag. */
   teachingMethods: ["lesson-plans", "teaching-methods"] as const,
+  /** Key for one syllabus version's tree, read by the topic and objective pickers. */
+  syllabusTree: (versionId: string) =>
+    ["lesson-plans", "syllabus-tree", versionId] as const,
+  /** Key for one scheme of work, read by the scheme-entry picker. */
+  scheme: (schemeId: string) => ["lesson-plans", "scheme", schemeId] as const,
 };
