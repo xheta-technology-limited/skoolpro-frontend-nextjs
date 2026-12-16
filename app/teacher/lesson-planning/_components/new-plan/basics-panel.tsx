@@ -11,9 +11,9 @@ import PlanPanel from "./panel";
 
 type BasicsPanelProps = {
   allocations: MyTeachingAllocation[];
-  /** Current term and year, shown read-only: a teacher plans in one term. */
-  termLabel: string;
-  termId: string;
+  /** Terms of the current year; one option when `/me/teaching` names the term. */
+  termOptions: SelectOption[];
+  isTermLoading: boolean;
   topicOptions: SelectOption[];
   hasSyllabus: boolean;
   isSyllabusPending: boolean;
@@ -27,8 +27,8 @@ type BasicsPanelProps = {
 /** Panel 1: which class, which topic, and when. */
 export default function BasicsPanel({
   allocations,
-  termLabel,
-  termId,
+  termOptions,
+  isTermLoading,
   topicOptions,
   hasSyllabus,
   isSyllabusPending,
@@ -73,12 +73,14 @@ export default function BasicsPanel({
             <Select
               name="academic_term_id"
               label="Term"
-              options={
-                termId ? [{ value: termId, label: termLabel }] : []
-              }
+              placeholder="Select term"
+              options={termOptions}
+              isLoading={isTermLoading}
               value={field.value}
               onChange={field.onChange}
-              disabled
+              // One term means there is nothing to choose; show it read-only
+              // like the design, and only open the picker when a choice exists.
+              disabled={isTermLoading || termOptions.length <= 1}
             />
           )}
         />

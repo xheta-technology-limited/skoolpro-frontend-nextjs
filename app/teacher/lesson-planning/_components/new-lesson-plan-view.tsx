@@ -12,13 +12,16 @@ import { Button } from "@/components/ui/custom-button";
 import { useCreateLessonPlan } from "@/features/lesson-plans/api/create-lesson-plan";
 import { useSchemeOfWork } from "@/features/lesson-plans/api/get-scheme-of-work";
 import { useSyllabusTree } from "@/features/lesson-plans/api/get-syllabus-tree";
+import { useListCurrentTerms } from "@/features/lesson-plans/api/list-current-terms";
 import { useSubmitLessonPlan } from "@/features/lesson-plans/api/submit-lesson-plan";
 import { useTeachingMethods } from "@/features/lesson-plans/api/get-teaching-methods";
+import type { SelectOption } from "@/components/ui/form/select/select";
 import {
   emptyLessonPlanForm,
   LessonPlanFormData,
   lessonPlanFormSchema,
 } from "@/features/lesson-plans/schemas/lesson-plan-form-schema";
+import type { AcademicTerm } from "@/features/lesson-plans/types/api/academic-term";
 import type { CreateLessonPlanPayload } from "@/features/lesson-plans/types/api/lesson-plan";
 import type {
   SyllabusTree,
@@ -120,6 +123,32 @@ function objectivesForTopic(
   return Array.from(found.values());
 }
 
+/** Today's date as `YYYY-MM-DD`, to compare against a term's date range. */
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Which term the picker starts on when `/me/teaching` has none. The backend
+ * only names a term when today falls inside it, so between terms the default
+ * is the one containing today, else the next upcoming one, else the term
+ * flagged current, else the last one.
+ */
+function pickDefaultTerm(terms: AcademicTerm[]): AcademicTerm | undefined {
+  if (terms.length === 0) return undefined;
+
+  const today = todayISO();
+  const sorted = [...terms].sort((a, b) =>
+    a.starts_on.localeCompare(b.starts_on)
+  );
+  const day = (value: string) => value.slice(0, 10);
+
+  return (
+    sorted.find((term) => day(term.starts_on) <= today && today <= day(term.ends_on)) ??
+    sorted.find((term) => day(term.starts_on) > today) ??
+    sorted.find((term) => term.status === "current") ??
+    sorted[sorted.length - 1]
+  );
+}
+
 /** Notice shown instead of the form when the teacher can't plan yet. */
 function BlockedNotice({ message }: { message: string }) {
   return (
@@ -166,12 +195,42 @@ export default function NewLessonPlanView() {
   const treeQuery = useSyllabusTree(versionId);
   const schemeQuery = useSchemeOfWork(schemeId);
 
-  // The term comes from the teaching context, not from the user.
-  useEffect(() => {
-    if (term && getValues("academic_term_id") !== term.id) {
-      setValue("academic_term_id", term.id);
+  // `/me/teaching` leaves the term empty when today falls between terms (a
+  // break, say). Only then is it worth fetching the year's terms to pick from;
+  // with no current year there is nothing to fetch.
+  const termsQuery = useListCurrentTerms({
+    enabled:
+      teachingQuery.isSuccess &&
+      Boolean(teachingQuery.data?.academic_year) &&
+      !term,
+  });
+
+  const termOptions = useMemo<SelectOption[]>(() => {
+    if (term) {
+      return [
+        {
+          value: term.id,
+          label: academicYear
+            ? `${term.name} · ${academicYear.name}`
+            : term.name,
+        },
+      ];
     }
-  }, [term, getValues, setValue]);
+
+    return (termsQuery.data ?? []).map((item) => ({
+      value: item.id,
+      label: item.name,
+    }));
+  }, [term, academicYear, termsQuery.data]);
+
+  const defaultTermId = term?.id ?? pickDefaultTerm(termsQuery.data ?? [])?.id;
+
+  // Fill the term once; a choice the teacher makes is left alone.
+  useEffect(() => {
+    if (defaultTermId && !getValues("academic_term_id")) {
+      setValue("academic_term_id", defaultTermId);
+    }
+  }, [defaultTermId, getValues, setValue]);
 
   const topicOptions = useMemo(() => {
     const tree = treeQuery.data;
@@ -257,8 +316,10 @@ export default function NewLessonPlanView() {
   );
 
   const isSaving = pendingMode !== null;
-  const termLabel =
-    term && academicYear ? `${term.name} · ${academicYear.name}` : "";
+  const canPlan =
+    Boolean(teachingQuery.data) &&
+    termOptions.length > 0 &&
+    allocations.length > 0;
 
   return (
     <FormProvider {...form}>
@@ -288,7 +349,7 @@ export default function NewLessonPlanView() {
             variant="secondary"
             onClick={saveDraft}
             loading={pendingMode === "draft"}
-            disabled={isSaving || !teachingQuery.data}
+            disabled={isSaving || !canPlan}
           >
             Save draft
           </Button>
@@ -296,13 +357,13 @@ export default function NewLessonPlanView() {
             type="button"
             onClick={submitForReview}
             loading={pendingMode === "submit"}
-            disabled={isSaving || !teachingQuery.data}
+            disabled={isSaving || !canPlan}
           >
             Submit for review
           </Button>
         </div>
 
-        {teachingQuery.isPending ? (
+        {teachingQuery.isPending || termsQuery.isLoading ? (
           <section className="flex justify-center rounded-ml bg-white py-16">
             <Spinner size={60} />
           </section>
@@ -321,17 +382,36 @@ export default function NewLessonPlanView() {
               Retry
             </Button>
           </section>
-        ) : !term ? (
-          <BlockedNotice message="Your school hasn't set a current term yet, so plans can't be dated. Ask an administrator to add one." />
+        ) : !teachingQuery.data ? (
+          <BlockedNotice message="There is no current academic year yet, so plans can't be dated. Ask an administrator to activate one." />
         ) : allocations.length === 0 ? (
           <BlockedNotice message="You don't have a class assigned for this term yet. A lesson plan is written against one of your teaching allocations." />
+        ) : termOptions.length === 0 ? (
+          termsQuery.isError ? (
+            <section className="flex flex-col items-center gap-3 rounded-ml bg-white py-12">
+              <Text scale="content" className="text-neutrals-700">
+                Couldn&apos;t load your school&apos;s terms.
+              </Text>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={termsQuery.isFetching}
+                onClick={() => termsQuery.refetch()}
+              >
+                Retry
+              </Button>
+            </section>
+          ) : (
+            <BlockedNotice message="Your school's academic year has no terms yet, so a plan can't be dated. Ask an administrator to add them." />
+          )
         ) : (
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <BasicsPanel
                 allocations={allocations}
-                termId={term.id}
-                termLabel={termLabel}
+                termOptions={termOptions}
+                isTermLoading={termsQuery.isLoading}
                 topicOptions={topicOptions}
                 hasSyllabus={Boolean(versionId)}
                 isSyllabusPending={Boolean(versionId) && treeQuery.isPending}

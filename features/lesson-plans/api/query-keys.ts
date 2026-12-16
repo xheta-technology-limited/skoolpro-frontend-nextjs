@@ -14,4 +14,6 @@ export const lessonPlanKeys = {
     ["lesson-plans", "syllabus-tree", versionId] as const,
   /** Key for one scheme of work, read by the scheme-entry picker. */
   scheme: (schemeId: string) => ["lesson-plans", "scheme", schemeId] as const,
+  /** Key for the current academic year's terms, read by the term picker. */
+  currentTerms: ["lesson-plans", "current-terms"] as const,
 };
