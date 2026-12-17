@@ -14,7 +14,7 @@ import { z } from "zod";
 import FormModal from "@/components/ui/form-modal";
 import { Button } from "@/components/ui/custom-button";
 import {
-  Checkbox,
+  CompactCheckbox,
   DragNDrop,
   Input,
   Select,
@@ -188,13 +188,23 @@ function ResourceFields({ mode, assignmentId }: ResourceFieldsProps) {
         >
           Resource type
         </Text>
-        <Checkbox
-          name="kind"
-          options={KIND_OPTIONS}
-          variant="grid"
-          max={1}
-          disabled={mode === "edit"}
-        />
+        <div className="grid grid-cols-3 gap-3">
+          {KIND_OPTIONS.map((option) => (
+            <CompactCheckbox
+              key={option.value}
+              id={`kind-${option.value}`}
+              name="kind"
+              label={option.label}
+              value={option.value}
+              variant="icon_left"
+              disabled={mode === "edit"}
+              checked={kind === option.value}
+              onChange={() =>
+                setValue("kind", [option.value], { shouldValidate: true })
+              }
+            />
+          ))}
+        </div>
       </div>
 
       {kind === "link" ? (
