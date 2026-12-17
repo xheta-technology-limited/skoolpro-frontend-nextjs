@@ -1,3 +1,5 @@
+import { ComingSoon } from "@/components/common";
+
 export default function Dashboard() {
-  return <div>placeholder content</div>;
+  return <ComingSoon />;
 }
