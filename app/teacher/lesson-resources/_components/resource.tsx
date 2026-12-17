@@ -5,6 +5,11 @@ import { cn } from "@/lib/utils";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { Data, Link2, PresentionChart } from "iconsax-reactjs";
 import { formatSize, getKindStyle, getStatusStyle } from "./resource-styles";
+import {
+  IconExternalLink,
+  IconPaperclip,
+  IconStack,
+} from "@tabler/icons-react";
 
 const getHostname = (url: string): string => {
   try {
@@ -56,7 +61,7 @@ export default function ResourceCard({
       className={cn(
         "w-full rounded-ml border-2 bg-white p-4 text-left shadow-sm transition-colors",
         active
-          ? "border-primary-400"
+          ? "border-[#0F007B]"
           : "border-grays-borders hover:border-primary-200",
         className
       )}
@@ -75,7 +80,7 @@ export default function ResourceCard({
           <span className="flex flex-wrap items-center gap-2">
             <Text
               as="span"
-              scale="content"
+              scale="caption"
               weight="accent"
               className="truncate text-neutrals-900"
             >
@@ -107,7 +112,7 @@ export default function ResourceCard({
           <span className="mt-2 flex flex-wrap items-center gap-4">
             {resource.size_bytes != null && (
               <span className="flex items-center gap-1.5 text-neutrals-600">
-                <Data variant="Bulk" size={14} />
+                <IconPaperclip size={14} />
                 <Text as="span" scale="captionMobile">
                   {formatSize(resource.size_bytes)}
                 </Text>
@@ -116,7 +121,7 @@ export default function ResourceCard({
 
             {linkHost && (
               <span className="flex items-center gap-1.5 text-neutrals-600">
-                <Link2 variant="Bulk" size={14} />
+                <IconExternalLink size={14} />
                 <Text as="span" scale="captionMobile">
                   {linkHost}
                 </Text>
@@ -124,13 +129,13 @@ export default function ResourceCard({
             )}
 
             {usedInPlans != null && (
-              <span className="flex items-center gap-1.5 text-primary-500">
-                <PresentionChart variant="Bulk" size={14} />
+              <span className="flex items-center gap-1.5 text-[#0F007B]">
+                <IconStack size={14} />
                 <Text
                   as="span"
                   scale="captionMobile"
                   weight="accent"
-                  className="text-primary-500"
+                  className="text-[#0F007B]"
                 >
                   {`Used in ${usedInPlans} ${
                     usedInPlans === 1 ? "plan" : "plans"

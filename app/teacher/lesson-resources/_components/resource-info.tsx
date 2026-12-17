@@ -9,6 +9,7 @@ import { DocumentText, Export } from "iconsax-reactjs";
 import { formatSize, getKindStyle, getStatusStyle } from "./resource-styles";
 import FormModal from "@/components/ui/form-modal";
 import useIsBelowBreakpoint from "@/hooks/use-is-below-breakpoint";
+import { IconExternalLink } from "@tabler/icons-react";
 
 interface InfoFieldProps {
   label: string;
@@ -221,7 +222,7 @@ function Layout({
           <Button
             size="sm"
             onClick={handleAction}
-            leftIcon={<Export variant="Bulk" size={18} />}
+            leftIcon={<IconExternalLink size={18} />}
           >
             Open
           </Button>
