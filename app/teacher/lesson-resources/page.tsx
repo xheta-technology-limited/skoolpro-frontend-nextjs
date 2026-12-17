@@ -14,10 +14,12 @@ import { useListResources } from "@/features/learning-resources/api/list-resourc
 import { Spinner } from "@/components/animations";
 import Main from "./_components/main";
 import { NoData } from "@/components/icons";
-import { useListLevels } from "@/features/academic-year/api/list-levels";
-import { useListArms } from "@/features/academic-year/api/list-arms";
+import { useListSubjects } from "@/features/academic-year/api/list-subjects";
+import { useListAssignmentsBySubject } from "@/features/academic-year/api/list-assignments-by-subject";
+import { useListSubjectAssignmentTopics } from "@/features/academic-year/api/list-subject-assignment-topics";
 import { createSelectOptions } from "@/lib/helpers";
 import { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
+import { useListClassSections } from "@/features/academic-year/api/list-class-sections";
 
 const KIND_OPTIONS: {
   value: LearningResource["kind"];
@@ -31,6 +33,8 @@ const KIND_OPTIONS: {
   { value: "video", label: "Video" },
   { value: "presentation", label: "Presentation" },
 ];
+
+const invert = (value: 0 | 1): 0 | 1 => (value === 1 ? 0 : 1);
 
 export default function Page() {
   return (
@@ -54,29 +58,53 @@ function LessonResources() {
     router.replace(pathname);
   };
 
-  const [levelId, setLevelId] = useState<string | null>(null);
+  const [subjectId, setSubjectId] = useState<string | null>(null);
+  const [assignmentId, setAssignmentId] = useState<string | null>(null);
+  const [topicId, setTopicId] = useState<string | null>(null);
   const [armId, setArmId] = useState<string | null>(null);
   const [kind, setKind] = useState<LearningResource["kind"] | "all">("all");
-  const [mine, setMine] = useState(false);
+  const [mine, setMine] = useState<1 | 0>(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState<string | undefined>(undefined);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { data: levelsData, isPending: isLevelsPending } = useListLevels({
+  const { data: subjectsData, isPending: isSubjectsPending } = useListSubjects(
+    undefined,
+    { refetchOnWindowFocus: false }
+  );
+  const { data: assignmentsData, isPending: isAssignmentsPending } =
+    useListAssignmentsBySubject(subjectId ?? "", {
+      enabled: Boolean(subjectId),
+      refetchOnWindowFocus: false,
+    });
+  const { data: topicsData, isPending: isTopicsPending } =
+    useListSubjectAssignmentTopics(assignmentId ?? "", {
+      enabled: Boolean(assignmentId),
+      refetchOnWindowFocus: false,
+    });
+  const { data: armsData, isPending: isArmsPending } = useListClassSections({
+    enabled: Boolean(subjectId),
     refetchOnWindowFocus: false,
   });
-  const { data: armsData, isPending: isArmsPending } = useListArms(
-    levelId ?? "",
-    { enabled: Boolean(levelId), refetchOnWindowFocus: false }
-  );
 
-  const levelOptions = useMemo(
+  const subjectOptions = useMemo(
     () => [
-      { value: "none", label: "Select level" },
-      ...(createSelectOptions(levelsData, "id", "name") ?? []),
+      { value: "none", label: "Select subject" },
+      ...(createSelectOptions(subjectsData, "id", "name") ?? []),
     ],
-    [levelsData]
+    [subjectsData]
   );
+  const assignmentOptions = useMemo(() => {
+    const subjectName =
+      subjectsData?.find((subject) => subject.id === subjectId)?.name ?? "";
+    return [
+      { value: "none", label: "Select assignment" },
+      ...(assignmentsData ?? []).map((assignment) => ({
+        value: assignment.id,
+        label: `${assignment.level.name} • ${subjectName}`,
+      })),
+    ];
+  }, [assignmentsData, subjectId, subjectsData]);
   const armOptions = useMemo(
     () => [
       { value: "all", label: "All arms" },
@@ -84,7 +112,16 @@ function LessonResources() {
     ],
     [armsData]
   );
-  const topicOptions = [{ value: "all", label: "All topics" }];
+  const topicOptions = useMemo(
+    () => [
+      { value: "all", label: "All topics" },
+      ...(topicsData?.topics ?? []).map((topic) => ({
+        value: topic.id,
+        label: topic.title,
+      })),
+    ],
+    [topicsData]
+  );
   const kindOptions = useMemo(
     () => [{ value: "all", label: "All kinds" }, ...KIND_OPTIONS],
     []
@@ -98,9 +135,22 @@ function LessonResources() {
     };
   }, []);
 
-  const handleLevelChange = (value: unknown) => {
-    setLevelId(typeof value === "string" && value !== "none" ? value : null);
+  const handleSubjectChange = (value: unknown) => {
+    setSubjectId(typeof value === "string" && value !== "none" ? value : null);
+    setAssignmentId(null);
+    setTopicId(null);
     setArmId(null);
+  };
+
+  const handleAssignmentChange = (value: unknown) => {
+    setAssignmentId(
+      typeof value === "string" && value !== "none" ? value : null
+    );
+    setTopicId(null);
+  };
+
+  const handleTopicChange = (value: unknown) => {
+    setTopicId(typeof value === "string" && value !== "all" ? value : null);
   };
 
   const handleArmChange = (value: unknown) => {
@@ -128,7 +178,9 @@ function LessonResources() {
 
   const serverData = useListResources({
     q: query,
-    // mine,
+    mine,
+    subject_level_assignment_id: assignmentId ?? undefined,
+    curriculum_topic_id: topicId ?? undefined,
     class_section_id: armId ?? undefined,
     kind: kind === "all" ? undefined : kind,
   });
@@ -152,27 +204,38 @@ function LessonResources() {
         </Button>
       </HeaderPlusCTA>
 
-      <div className="flex items-center mb-6 justify-between gap-6 bg-white">
+      <div className="flex items-center mb-6 justify-between gap-6 bg-white flex-wrap">
         <SearchInput
-          className="flex-1 max-w-117.5 hidden md:block"
+          className="flex-1 min-w-full sm:min-w-75 max-w-117.5"
           value={search}
           onChange={(e) => handleSearch(e.target.value)}
           placeholder="Search name"
         />
-        <div className="flex items-center gap-2 md:gap-6">
+        <div className="flex items-center gap-2 md:gap-6 w-fit flex-wrap">
           <MiniSelector
-            items={levelOptions}
-            value={levelId ?? "none"}
-            disabled={isLevelsPending}
-            onValueChange={handleLevelChange}
+            items={subjectOptions}
+            value={subjectId ?? "none"}
+            disabled={isSubjectsPending}
+            onValueChange={handleSubjectChange}
+          />
+          <MiniSelector
+            items={assignmentOptions}
+            value={assignmentId ?? "none"}
+            disabled={!subjectId || isAssignmentsPending}
+            onValueChange={handleAssignmentChange}
           />
           <MiniSelector
             items={armOptions}
             value={armId ?? "all"}
-            disabled={!levelId || isArmsPending}
+            disabled={!subjectId || isArmsPending}
             onValueChange={handleArmChange}
           />
-          <MiniSelector items={topicOptions} defaultValue={"all"} />
+          <MiniSelector
+            items={topicOptions}
+            value={topicId ?? "all"}
+            disabled={!assignmentId || isTopicsPending}
+            onValueChange={handleTopicChange}
+          />
           <MiniSelector
             items={kindOptions}
             value={kind}
@@ -185,8 +248,8 @@ function LessonResources() {
         <div className="flex items-center justify-between mb-6">
           <ToggleSwitch
             label="Mine only"
-            checked={mine}
-            onCheckedChange={setMine}
+            checked={mine === 1}
+            onCheckedChange={() => setMine(invert(mine))}
           />
           <Text className="text-neutrals-700" scale={"caption"}>
             {`Showing ${serverData.data?.data?.length} resources`}

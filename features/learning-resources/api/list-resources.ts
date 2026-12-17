@@ -16,7 +16,7 @@ export type ListLearningResourcesParams = {
   kind?: LearningResource["kind"];
   status?: string;
   q?: string;
-  mine?: boolean;
+  mine?: 1 | 0;
   per_page?: number;
 };
 

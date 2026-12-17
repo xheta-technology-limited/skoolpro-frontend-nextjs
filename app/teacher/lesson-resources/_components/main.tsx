@@ -81,7 +81,7 @@ export default function Main({ data }: Props) {
   );
   return (
     <div className="flex gap-4 w-full">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(400px,1fr))] gap-3 flex-1">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(400px,1fr))] gap-3 flex-1">
         {DUMMY_RESOURCES.map((r, i) => (
           <ResourceCard
             onClick={() => setSelected(r)}
