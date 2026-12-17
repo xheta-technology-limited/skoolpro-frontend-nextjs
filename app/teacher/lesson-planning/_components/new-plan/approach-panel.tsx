@@ -17,11 +17,10 @@ const MAX_METHOD_LENGTH = 50;
 const chipClass = (isSelected: boolean, isDashed = false) =>
   cn(
     "flex cursor-pointer items-center gap-1 rounded-round px-3 py-1 text-[12px] transition-colors",
-    isDashed ? "border border-dashed" : "border",
+    isDashed ? "border border-dashed border-primary" : "border",
     isSelected
-      ? "border-primary bg-primary-bg text-primary"
-      : "border-grays-borders bg-white text-neutrals-700 hover:border-primary-200",
-    isDashed && !isSelected && "border-primary"
+      ? "border-primary bg-primary text-white hover:bg-primary-700"
+      : "border-primary bg-base-white text-primary hover:bg-primary-bg"
   );
 
 /** Panel 3: method chips, the resources note and the introduction. */
