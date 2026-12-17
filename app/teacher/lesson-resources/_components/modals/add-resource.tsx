@@ -84,7 +84,8 @@ const kindSchema = z.object({
 const createResourceFormSchema = createResourceSchema.and(kindSchema);
 const editResourceFormSchema = editResourceSchema.and(kindSchema);
 
-type CreateResourceFormValues = z.infer<typeof createResourceFormSchema>;
+type CreateResourceFormInput = z.input<typeof createResourceFormSchema>;
+type CreateResourceFormValues = z.output<typeof createResourceFormSchema>;
 type EditResourceFormValues = z.infer<typeof editResourceFormSchema>;
 
 interface ResourceFieldsProps {
@@ -262,7 +263,11 @@ function ResourceFields({ mode, assignmentId }: ResourceFieldsProps) {
 }
 
 function CreateResourceForm({ onClose }: { onClose: () => void }) {
-  const methods = useForm<CreateResourceFormValues>({
+  const methods = useForm<
+    CreateResourceFormInput,
+    unknown,
+    CreateResourceFormValues
+  >({
     resolver: zodResolver(createResourceFormSchema),
     defaultValues: {
       kind: ["pdf"],
@@ -278,8 +283,11 @@ function CreateResourceForm({ onClose }: { onClose: () => void }) {
   });
   const { handleSubmit } = methods;
   const { mutate, isPending } = useCreateResource();
+  const [pendingAction, setPendingAction] = useState<
+    "draft" | "publish" | null
+  >(null);
 
-  const submit = (values: CreateResourceFormValues, publish: boolean) => {
+  const submit = (values: CreateResourceFormValues, publish: 0 | 1) => {
     const kind = normaliseKind(values.kind[0]);
     const payload: CreateResourceFormData = {
       title: values.title,
@@ -292,11 +300,13 @@ function CreateResourceForm({ onClose }: { onClose: () => void }) {
       publish,
     };
 
+    setPendingAction(publish === 1 ? "publish" : "draft");
     mutate(payload, {
       onSuccess: () => {
-        toast.success(publish ? "Resource published." : "Draft saved.");
+        toast.success(publish === 1 ? "Resource published." : "Draft saved.");
         onClose();
       },
+      onSettled: () => setPendingAction(null),
     });
   };
 
@@ -304,7 +314,7 @@ function CreateResourceForm({ onClose }: { onClose: () => void }) {
     <FormProvider {...methods}>
       <form
         className="flex w-full flex-col gap-5"
-        onSubmit={handleSubmit((values) => submit(values, true))}
+        onSubmit={handleSubmit((values) => submit(values, 1))}
       >
         <ResourceFields mode="create" />
 
@@ -312,15 +322,17 @@ function CreateResourceForm({ onClose }: { onClose: () => void }) {
           <Button
             type="button"
             variant="secondary"
-            loading={isPending}
+            loading={pendingAction === "draft"}
+            disabled={isPending}
             className="h-12 flex-1 rounded-[28px]"
-            onClick={handleSubmit((values) => submit(values, false))}
+            onClick={handleSubmit((values) => submit(values, 0))}
           >
             Save as Draft
           </Button>
           <Button
             type="submit"
-            loading={isPending}
+            loading={pendingAction === "publish"}
+            disabled={isPending}
             className="h-12 flex-1 rounded-[28px]"
           >
             Add Resource

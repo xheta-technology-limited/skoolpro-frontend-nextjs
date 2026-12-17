@@ -13,7 +13,10 @@ export const createResourceSchema = z
       .string()
       .max(5000, "Description must be 5000 characters or fewer")
       .optional(),
-    publish: z.boolean().optional(),
+    publish: z
+      .union([z.literal(0), z.literal(1), z.literal("0"), z.literal("1")])
+      .transform((value): 0 | 1 => (Number(value) === 1 ? 1 : 0))
+      .default(0),
   })
   .refine((data) => Boolean(data.file) !== Boolean(data.url), {
     message: "Provide either a file or a URL, not both",
