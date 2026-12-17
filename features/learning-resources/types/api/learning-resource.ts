@@ -13,18 +13,20 @@ export type LearningResourceClassSection = {
   name: string;
 };
 
+export type Kind =
+  | "pdf"
+  | "link"
+  | "document"
+  | "image"
+  | "audio"
+  | "video"
+  | "presentation";
+
 export type LearningResource = {
   id: string;
   title: string;
   description: string | null;
-  kind:
-    | "pdf"
-    | "link"
-    | "document"
-    | "image"
-    | "audio"
-    | "video"
-    | "presentation";
+  kind: Kind;
   kind_label: string;
   status: string;
   status_label: string;

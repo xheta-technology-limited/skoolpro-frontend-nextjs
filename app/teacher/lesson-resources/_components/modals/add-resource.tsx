@@ -21,9 +21,10 @@ import {
   TextArea,
 } from "@/components/ui/form";
 import { Text } from "@/components/ui";
-import { useListLevels } from "@/features/academic-year/api/list-levels";
-import { useListArms } from "@/features/academic-year/api/list-arms";
-import { useListSubjectsByClassSection } from "@/features/academic-year/api/list-subjects-by-class-section";
+import { useListSubjects } from "@/features/academic-year/api/list-subjects";
+import { useListAssignmentsBySubject } from "@/features/academic-year/api/list-assignments-by-subject";
+import { useListClassSections } from "@/features/academic-year/api/list-class-sections";
+import { useListSubjectAssignmentTopics } from "@/features/academic-year/api/list-subject-assignment-topics";
 import { useCreateResource } from "@/features/learning-resources/api/create-resource";
 import { useEditResource } from "@/features/learning-resources/api/edit-resource";
 import {
@@ -35,14 +36,7 @@ import {
   type EditResourceFormData,
 } from "@/features/learning-resources/schemas/edit-resource-schema";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
-
-type ResourceKind =
-  | "pdf"
-  | "video"
-  | "link"
-  | "presentation"
-  | "audio"
-  | "image";
+import type { Kind as ResourceKind } from "@/features/learning-resources/types/api/learning-resource";
 
 const KIND_OPTIONS: { value: ResourceKind; label: string }[] = [
   { value: "pdf", label: "PDF" },
@@ -51,6 +45,7 @@ const KIND_OPTIONS: { value: ResourceKind; label: string }[] = [
   { value: "presentation", label: "Slides" },
   { value: "audio", label: "Audio" },
   { value: "image", label: "Image" },
+  { value: "document", label: "Document" },
 ];
 
 const KIND_ACCEPT: Record<ResourceKind, Record<string, string[]> | undefined> =
@@ -65,6 +60,14 @@ const KIND_ACCEPT: Record<ResourceKind, Record<string, string[]> | undefined> =
     },
     audio: { "audio/*": [".mp3", ".wav", ".m4a", ".ogg"] },
     image: { "image/*": [".png", ".jpg", ".jpeg", ".webp", ".gif"] },
+    document: {
+      "application/msword": [".doc"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+        [".docx"],
+      "application/vnd.oasis.opendocument.text": [".odt"],
+      "text/plain": [".txt"],
+      "text/rtf": [".rtf"],
+    },
   };
 
 const MAX_DESCRIPTION = 5000;
@@ -86,27 +89,46 @@ type EditResourceFormValues = z.infer<typeof editResourceFormSchema>;
 
 interface ResourceFieldsProps {
   mode: "create" | "edit";
+  assignmentId?: string;
 }
 
-function ResourceFields({ mode }: ResourceFieldsProps) {
+function ResourceFields({ mode, assignmentId }: ResourceFieldsProps) {
   const { control, setValue } = useFormContext();
-  const [level, setLevel] = useState("");
+  const [subjectId, setSubjectId] = useState("");
 
   const kindValue = useWatch({ control, name: "kind" });
-  const kind = normaliseKind(Array.isArray(kindValue) ? kindValue[0] : undefined);
+  const kind = normaliseKind(
+    Array.isArray(kindValue) ? kindValue[0] : undefined
+  );
 
-  const classSectionValue = useWatch({
+  const assignmentValue = useWatch({
     control,
-    name: "class_section_id",
+    name: "subject_level_assignment_id",
   });
-  const classSectionId =
-    typeof classSectionValue === "string" ? classSectionValue : "";
+  const selectedAssignmentId =
+    mode === "edit"
+      ? assignmentId ?? ""
+      : typeof assignmentValue === "string"
+      ? assignmentValue
+      : "";
 
-  const { data: levels } = useListLevels({ enabled: false });
-  const { data: arms } = useListArms(level, { enabled: false });
-  const { data: subjects } = useListSubjectsByClassSection(classSectionId, {
-    enabled: false,
+  const { data: subjects, isPending: isSubjectsPending } = useListSubjects(
+    undefined,
+    { refetchOnWindowFocus: false }
+  );
+  const { data: assignments, isPending: isAssignmentsPending } =
+    useListAssignmentsBySubject(subjectId, {
+      enabled: Boolean(subjectId),
+      refetchOnWindowFocus: false,
+    });
+  const { data: arms } = useListClassSections({
+    refetchOnWindowFocus: false,
   });
+  const { data: topics, isPending: isTopicsPending } =
+    useListSubjectAssignmentTopics(selectedAssignmentId, {
+      enabled: Boolean(selectedAssignmentId),
+      refetchOnWindowFocus: false,
+    });
 
   useEffect(() => {
     if (kind === "link") {
@@ -116,19 +138,36 @@ function ResourceFields({ mode }: ResourceFieldsProps) {
     }
   }, [kind, mode, setValue]);
 
-  const levelOptions = (levels ?? []).map((item) => ({
+  useEffect(() => {
+    if (mode === "create") {
+      setValue("curriculum_topic_id", "", { shouldValidate: false });
+    }
+  }, [mode, selectedAssignmentId, setValue]);
+
+  const subjectOptions = (subjects ?? []).map((item) => ({
     value: item.id,
     label: item.name,
+  }));
+  const subjectName =
+    subjects?.find((subject) => subject.id === subjectId)?.name ?? "";
+  const assignmentOptions = (assignments ?? []).map((item) => ({
+    value: item.id,
+    label: `${item.level.name} • ${subjectName}`,
   }));
   const armOptions = (arms ?? []).map((item) => ({
     value: item.id,
     label: item.name,
   }));
-  const subjectOptions = (subjects?.data ?? []).map((item) => ({
+  const topicOptions = (topics?.topics ?? []).map((item) => ({
     value: item.id,
-    label: item.subject.name,
+    label: item.title,
   }));
-  const topicOptions: { value: string; label: string }[] = [];
+
+  const handleSubjectChange = (value: string) => {
+    setSubjectId(value);
+    setValue("subject_level_assignment_id", "", { shouldValidate: false });
+    setValue("curriculum_topic_id", "", { shouldValidate: false });
+  };
 
   return (
     <>
@@ -176,28 +215,35 @@ function ResourceFields({ mode }: ResourceFieldsProps) {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {mode === "create" && (
-            <Select
-              name="subject_level_assignment_id"
-              placeholder="Select subject"
-              options={subjectOptions}
-            />
+            <>
+              <Select
+                name="subject"
+                placeholder="Select subject"
+                options={subjectOptions}
+                value={subjectId}
+                onChange={handleSubjectChange}
+                isLoading={isSubjectsPending}
+              />
+              <Select
+                name="subject_level_assignment_id"
+                placeholder="Select assignment"
+                options={assignmentOptions}
+                disabled={!subjectId}
+                isLoading={Boolean(subjectId) && isAssignmentsPending}
+              />
+            </>
           )}
           <Select
-            name="level"
-            value={level}
-            onChange={setLevel}
-            placeholder="Select class"
-            options={levelOptions}
-          />
-          <Select
             name="class_section_id"
-            placeholder="Select arm"
+            placeholder="All arms"
             options={armOptions}
           />
           <Select
             name="curriculum_topic_id"
-            placeholder="Select topic"
+            placeholder="Select topic(optional)"
             options={topicOptions}
+            disabled={!selectedAssignmentId}
+            isLoading={Boolean(selectedAssignmentId) && isTopicsPending}
           />
         </div>
       </div>
@@ -213,8 +259,8 @@ function CreateResourceForm({ onClose }: { onClose: () => void }) {
       title: "",
       description: "",
       subject_level_assignment_id: "",
-      class_section_id: "",
-      curriculum_topic_id: "",
+      class_section_id: undefined,
+      curriculum_topic_id: undefined,
       file: undefined,
       url: undefined,
       publish: undefined,
@@ -229,8 +275,8 @@ function CreateResourceForm({ onClose }: { onClose: () => void }) {
       title: values.title,
       description: values.description,
       subject_level_assignment_id: values.subject_level_assignment_id,
-      class_section_id: values.class_section_id,
-      curriculum_topic_id: values.curriculum_topic_id,
+      class_section_id: values.class_section_id || undefined,
+      curriculum_topic_id: values.curriculum_topic_id || undefined,
       file: kind === "link" ? undefined : values.file,
       url: kind === "link" ? values.url : undefined,
       publish,
@@ -301,9 +347,12 @@ function EditResourceForm({
     const data: EditResourceFormData = {
       title: values.title ?? null,
       description: values.description?.trim() ? values.description : null,
-      class_section_id: values.class_section_id || null,
       curriculum_topic_id: values.curriculum_topic_id || null,
     };
+
+    if (values.class_section_id) {
+      data.class_section_id = values.class_section_id;
+    }
 
     if (kind === "link") {
       data.url = values.url || null;
@@ -326,7 +375,10 @@ function EditResourceForm({
         className="flex w-full flex-col gap-5"
         onSubmit={handleSubmit(submit)}
       >
-        <ResourceFields mode="edit" />
+        <ResourceFields
+          mode="edit"
+          assignmentId={resource.subject_level_assignment_id}
+        />
 
         <div className="flex flex-col gap-3 pt-2 sm:flex-row">
           <Button
