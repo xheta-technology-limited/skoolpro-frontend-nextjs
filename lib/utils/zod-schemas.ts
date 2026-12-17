@@ -2,6 +2,16 @@ import * as z from "zod";
 
 export const requiredString = z.string().nonempty("This field is required");
 
+/**
+ * Same as `requiredString`, but trims first so whitespace-only input is
+ * rejected and valid values are submitted without surrounding spaces. Don't use
+ * it for secrets (e.g. passwords), where spaces may be significant.
+ */
+export const requiredTrimmedString = z
+  .string()
+  .trim()
+  .nonempty("This field is required");
+
 export const phoneString = z
   .string()
   .nonempty("This field is required")

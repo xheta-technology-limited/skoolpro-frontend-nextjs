@@ -27,6 +27,8 @@ export type SelectProps = {
   icon?: React.ReactNode;
   info?: string;
   onChange?: (value: string) => void;
+  /** `compact` renders a small outlined pill instead of the tall filled field. */
+  variant?: "default" | "compact";
 };
 
 const Select = ({
@@ -42,6 +44,7 @@ const Select = ({
   icon,
   info,
   onChange,
+  variant = "default",
 }: SelectProps) => {
   const isControlled = value !== undefined;
   const formContext = useFormContext();
@@ -80,6 +83,7 @@ const Select = ({
     info,
     label,
     error,
+    variant,
     isOpen,
     setIsOpen,
     searchTerm,
@@ -136,6 +140,7 @@ const SelectInner = ({
   icon,
   info,
   error,
+  variant = "default",
   isOpen,
   setIsOpen,
   searchTerm,
@@ -147,6 +152,7 @@ const SelectInner = ({
   value,
   onValueChange,
 }: SelectInnerProps) => {
+  const isCompact = variant === "compact";
   const selectedOption = options.find((o) => o.value === value);
 
   const filteredOptions = useMemo(() => {
@@ -214,6 +220,8 @@ const SelectInner = ({
           id="floating_select"
           ref={inputRef}
           value={isOpen ? searchTerm : selectedOption?.label ?? ""}
+          // Compact hides the floating label, so name the field explicitly.
+          aria-label={isCompact ? label ?? placeholder : undefined}
           onChange={(e) => {
             setSearchTerm(e.target.value);
             setHighlightIndex(0);
@@ -234,34 +242,39 @@ const SelectInner = ({
         <button
           type="button"
           disabled={isDisabled}
+          // Compact has no visible label element.
+          aria-label={isCompact ? label ?? placeholder : undefined}
           onClick={() => (isOpen ? setIsOpen(false) : openList())}
           onKeyDown={handleKeyDown}
           className={clsx(
-            "pr-13.75",
-            "w-full h-[3.18rem] mb-2 peer rounded-ml bg-[#F5F5FF] px-ml text-left text-[0.875rem] md:text-[1rem] focus:bg-transparent disabled:bg-[#F6F3FDCC] disabled:cursor-not-allowed cursor-pointer",
+            isCompact
+              ? "w-full h-9 truncate rounded-full border border-neutrals-200 bg-white pr-9 pl-4 text-left text-[0.8125rem] text-neutrals-900 focus:outline-primary-500 focus:outline-1 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+              : "pr-13.75 w-full h-[3.18rem] mb-2 peer rounded-ml bg-[#F5F5FF] px-ml text-left text-[0.875rem] md:text-[1rem] focus:bg-transparent disabled:bg-[#F6F3FDCC] disabled:cursor-not-allowed cursor-pointer",
             error && "bg-[#FBD6D45C]",
             isOpen && "outline-primary-500 outline-1"
           )}
         >
-          {selectedOption?.label}
+          {selectedOption?.label ?? (isCompact ? placeholder : null)}
         </button>
       )}
 
-      <label
-        htmlFor="floating_select"
-        className={clsx(
-          "absolute text-neutral-400 transition-all pointer-events-none",
-          isFloating
-            ? "top-0 text-[0.75rem]"
-            : "top-4 text-[0.875rem] md:text-[1rem]",
-          "left-ml",
-          isDisabled && "text-neutrals-100"
-        )}
-      >
-        {label}
-      </label>
+      {!isCompact && (
+        <label
+          htmlFor="floating_select"
+          className={clsx(
+            "absolute text-neutral-400 transition-all pointer-events-none",
+            isFloating
+              ? "top-0 text-[0.75rem]"
+              : "top-4 text-[0.875rem] md:text-[1rem]",
+            "left-ml",
+            isDisabled && "text-neutrals-100"
+          )}
+        >
+          {label}
+        </label>
+      )}
 
-      {!selectedOption && !isFloating && placeholder && (
+      {!isCompact && !selectedOption && !isFloating && placeholder && (
         <span className="absolute left-ml top-4 text-[0.875rem] md:text-[1rem] text-neutral-300 pointer-events-none">
           {placeholder}
         </span>
@@ -276,10 +289,17 @@ const SelectInner = ({
         tabIndex={-1}
         disabled={isDisabled}
         onClick={() => (isOpen ? setIsOpen(false) : openList())}
-        className="absolute right-5 top-[0.843rem] disabled:text-neutrals-100"
+        className={clsx(
+          "absolute disabled:text-neutrals-100",
+          isCompact
+            ? // h-9 trigger: fixed offset keeps the arrow centred even when
+              // info/error/loading render below it.
+              "right-3 top-[1.125rem] -translate-y-1/2"
+            : "right-5 top-[0.843rem]"
+        )}
       >
         <ArrowSquareDown
-          size={24}
+          size={isCompact ? 16 : 24}
           variant="Bulk"
           className={clsx(
             "text-neutrals-400 transition-transform",

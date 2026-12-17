@@ -1,7 +1,8 @@
-type Role = "super-admin";
+type Role = "super-admin" | "teacher";
 
 const roleRoutes: Record<Role, string> = {
   "super-admin": "/super-admin/school-onboarding/school-record", //TODO: change this to dashboard
+  teacher: "/teacher",
 };
 
 type RouterLike = {
