@@ -12,7 +12,6 @@ import { useSyllabusTree } from "@/features/lesson-plans/api/get-syllabus-tree";
 import { useTeachingMethods } from "@/features/lesson-plans/api/get-teaching-methods";
 import { useListCurrentTerms } from "@/features/lesson-plans/api/list-current-terms";
 import type { LessonPlanFormData } from "@/features/lesson-plans/schemas/lesson-plan-form-schema";
-import type { AcademicTerm } from "@/features/lesson-plans/types/api/academic-term";
 import type {
   LessonPlanDetail,
   LessonPlanStatus,
@@ -33,6 +32,7 @@ import ObjectivesPanel, {
 } from "./new-plan/objectives-panel";
 import SideCards from "./new-plan/side-cards";
 import PlanPageHeader from "./plan-page-header";
+import { pickDefaultTerm } from "./lesson-plan-terms";
 
 const EMPTY_ALLOCATIONS: MyTeachingAllocation[] = [];
 
@@ -84,34 +84,6 @@ function objectivesForTopic(
   }
 
   return Array.from(found.values());
-}
-
-/** Today's date as `YYYY-MM-DD`, to compare against a term's date range. */
-const todayISO = () => new Date().toISOString().slice(0, 10);
-
-/**
- * Which term the picker starts on when `/me/teaching` has none. The backend
- * only names a term when today falls inside it, so between terms the default
- * is the one containing today, else the next upcoming one, else the term
- * flagged current, else the last one.
- */
-function pickDefaultTerm(terms: AcademicTerm[]): AcademicTerm | undefined {
-  if (terms.length === 0) return undefined;
-
-  const today = todayISO();
-  const sorted = [...terms].sort((a, b) =>
-    a.starts_on.localeCompare(b.starts_on)
-  );
-  const day = (value: string) => value.slice(0, 10);
-
-  return (
-    sorted.find(
-      (term) => day(term.starts_on) <= today && today <= day(term.ends_on)
-    ) ??
-    sorted.find((term) => day(term.starts_on) > today) ??
-    sorted.find((term) => term.status === "current") ??
-    sorted[sorted.length - 1]
-  );
 }
 
 /** Notice shown instead of the form when the teacher can't plan yet. */

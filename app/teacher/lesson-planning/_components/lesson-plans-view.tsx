@@ -14,7 +14,6 @@ import {
 } from "@/components/common/record-table-section/record-table-frame";
 import TabsNav from "@/components/common/tabs/tabs-nav";
 import { Button } from "@/components/ui/custom-button";
-import { useTeachingMethods } from "@/features/lesson-plans/api/get-teaching-methods";
 import { useListLessonPlans } from "@/features/lesson-plans/api/list-lesson-plans";
 import type {
   LessonPlanListItem,
@@ -95,11 +94,9 @@ export default function LessonPlansView() {
   const sharedCountQuery = useListLessonPlans({ mine: false, per_page: 1 });
 
   const teachingQuery = useGetMyTeaching();
-  const methodsQuery = useTeachingMethods();
 
   const plans = plansQuery.data?.data ?? [];
   const isFiltered = status !== ALL || classSectionId !== ALL || week !== ALL;
-  const aiEnabled = methodsQuery.data?.meta.ai_generation_enabled ?? false;
 
   const classOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -120,16 +117,14 @@ export default function LessonPlansView() {
         header="Lesson plans"
         actionsClassName="gap-6"
       >
-        {aiEnabled && (
-          <Button
-            type="button"
-            variant="secondary"
-            leftIcon={<AddSquare variant="Bulk" size={20} />}
-            onClick={() => router.push("/teacher/lesson-planning/new/ai")}
-          >
-            Draft with AI
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="secondary"
+          leftIcon={<AddSquare variant="Bulk" size={20} />}
+          onClick={() => router.push("/teacher/lesson-planning/new/ai")}
+        >
+          Draft with AI
+        </Button>
         <Button
           type="button"
           leftIcon={<AddSquare variant="Bulk" size={20} />}
