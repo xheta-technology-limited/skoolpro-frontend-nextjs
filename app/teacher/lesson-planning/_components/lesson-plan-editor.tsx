@@ -19,7 +19,6 @@ import type {
 } from "@/features/lesson-plans/types/api/lesson-plan";
 import type {
   SyllabusTree,
-  SyllabusTreeObjective,
   SyllabusTreeTopic,
 } from "@/features/lesson-plans/types/api/syllabus-tree";
 import { useGetMyTeaching } from "@/features/teaching/api/get-my-teaching";
@@ -29,7 +28,9 @@ import ActivitiesPanel from "./new-plan/activities-panel";
 import ApproachPanel from "./new-plan/approach-panel";
 import AssessmentPanel from "./new-plan/assessment-panel";
 import BasicsPanel from "./new-plan/basics-panel";
-import ObjectivesPanel from "./new-plan/objectives-panel";
+import ObjectivesPanel, {
+  type ObjectiveOption,
+} from "./new-plan/objectives-panel";
 import SideCards from "./new-plan/side-cards";
 import PlanPageHeader from "./plan-page-header";
 
@@ -39,30 +40,45 @@ const EMPTY_ALLOCATIONS: MyTeachingAllocation[] = [];
  * The objectives a plan may use: the chosen topic's, plus its parent's when the
  * topic is a subtopic, plus every subtopic's when the topic is a parent. The API
  * rejects anything else with `objective_not_in_topic`.
+ *
+ * Each option carries the reference line the panel shows under the statement:
+ * the objective's topic code and standard code, or the parent topic's name.
  */
 function objectivesForTopic(
   tree: SyllabusTree | undefined,
   topicId: string
-): SyllabusTreeObjective[] {
+): ObjectiveOption[] {
   if (!tree || !topicId) return [];
 
-  const found = new Map<string, SyllabusTreeObjective>();
-  const collect = (topic: SyllabusTreeTopic) =>
-    topic.objectives.forEach((objective) =>
-      found.set(objective.id, objective)
-    );
+  const found = new Map<string, ObjectiveOption>();
+  const collect = (topic: SyllabusTreeTopic, isParent: boolean) => {
+    for (const objective of topic.objectives) {
+      let reference: string | null;
+      if (isParent) {
+        reference = `${[topic.code, topic.title]
+          .filter(Boolean)
+          .join(" ")} (parent)`;
+      } else {
+        const code = [topic.code, objective.standard_code]
+          .filter(Boolean)
+          .join(" · ");
+        reference = code || null;
+      }
+      found.set(objective.id, { ...objective, reference });
+    }
+  };
 
   for (const topic of tree.topics) {
     if (topic.id === topicId) {
-      collect(topic);
-      topic.subtopics.forEach(collect);
+      collect(topic, false);
+      topic.subtopics.forEach((subtopic) => collect(subtopic, false));
       break;
     }
 
     const subtopic = topic.subtopics.find((child) => child.id === topicId);
     if (subtopic) {
-      collect(topic);
-      collect(subtopic);
+      collect(subtopic, false);
+      collect(topic, true);
       break;
     }
   }
@@ -347,7 +363,9 @@ export default function LessonPlanEditor({
         />
         <ObjectivesPanel
           allowedObjectives={allowedObjectives}
+          savedObjectives={plan?.objectives}
           hasTopic={Boolean(topicId)}
+          isLoading={Boolean(versionId) && treeQuery.isPending}
           readOnly={readOnly}
         />
         <ApproachPanel

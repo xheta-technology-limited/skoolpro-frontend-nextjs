@@ -3,6 +3,8 @@ export type SyllabusTreeObjective = {
   id: string;
   statement: string;
   bloom_level: string | null;
+  bloom_label: string | null;
+  standard_code: string | null;
   sequence: number;
 };
 

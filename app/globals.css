@@ -68,6 +68,13 @@
   --color-error-200: #c03744;
   --color-error-300: #8c1823;
 
+  /* Objectives panel Bloom badges (Figma sky / ok / violet soft families). */
+  --color-sky-soft: #e8f0f7;
+  --color-sky: #2d6ca3;
+  --color-ok-soft: #e7f3ec;
+  --color-violet-soft: #efeaf7;
+  --color-violet: #6b4fa0;
+
   /* Design-only shades: the done tick on the lesson-plan stepper and the tint
      behind its "Returned" cell, which have no equivalent in the palette above. */
   --color-ok: #2f7d54;
