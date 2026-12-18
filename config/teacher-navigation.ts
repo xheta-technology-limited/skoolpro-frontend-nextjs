@@ -93,6 +93,21 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     label: "Lesson Resources",
     href: "/teacher/lesson-resources",
     icon: Book1,
+    keywords: [
+      "resources",
+      "learning resources",
+      "lesson resources",
+      "materials",
+      "files",
+    ],
+    children: [
+      {
+        label: "Add resource",
+        href: "/teacher/lesson-resources?modal=add-resource",
+        icon: null,
+        keywords: ["add resource", "new resource", "upload resource"],
+      },
+    ],
   },
   {
     label: "Term Planning",

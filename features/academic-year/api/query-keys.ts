@@ -40,6 +40,10 @@ export const assignedSubjectKeys = {
   detail: (level: string) => ["assigned-subjects", level] as const,
   bySection: (section: string) =>
     ["assigned-subjects", "section", section] as const,
+  bySubject: (subject: string) =>
+    ["assigned-subjects", "subject", subject] as const,
+  topics: (assignment: string) =>
+    ["assigned-subjects", "topics", assignment] as const,
 };
 
 export const academicTermKeys = {
