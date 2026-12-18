@@ -120,6 +120,7 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
     resource.id
   );
   const { mutate: deleteResource, isPending: isDeleting } = useDeleteResource();
+
   const [deleteOpen, setDeleteOpen] = useState(false);
   const isPublished = resource.status === "published";
   const canPublish =
@@ -257,7 +258,12 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
-            onClick={handleAction}
+            onClick={() =>
+              window.open(
+                `/api/v1/learning-resources/${resource.id}/download`,
+                "_blank"
+              )
+            }
             leftIcon={<IconExternalLink size={18} />}
           >
             Open
@@ -304,7 +310,9 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
         onConfirm={handleDelete}
         loading={isDeleting}
         title="Delete this resource?"
-        description={`"${titleCase(resource.title)}" will be permanently removed. This cannot be undone.`}
+        description={`"${titleCase(
+          resource.title
+        )}" will be permanently removed. This cannot be undone.`}
         confirmText="Yes, delete"
         cancelText="No, keep it"
       />
