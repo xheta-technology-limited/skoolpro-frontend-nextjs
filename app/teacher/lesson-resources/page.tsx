@@ -199,7 +199,7 @@ function LessonResources() {
   const isEmpty = serverData?.data?.data && serverData.data.data.length === 0;
 
   return (
-    <div>
+    <div className="flex min-h-full flex-col">
       <AddResourceModal
         open={isAddResourceOpen}
         onOpenChange={(open) => {
@@ -273,7 +273,7 @@ function LessonResources() {
         </div>
       )}
 
-      <div className="w-full">
+      <div className="w-full flex-1">
         {serverData.isLoading ? (
           <div className="w-full flex items-center justify-center py-7">
             <Spinner size={70} />
@@ -312,7 +312,7 @@ function LessonResources() {
       </div>
 
       {!serverData.error && (serverData.data?.meta?.total ?? 0) > 0 && (
-        <div className="mt-4 overflow-hidden rounded-xl">
+        <div className="mt-auto pt-4 overflow-hidden rounded-xl">
           <Pagination
             currentPage={serverData.data?.meta?.current_page ?? currentPage}
             totalItems={serverData.data?.meta?.total ?? 0}
