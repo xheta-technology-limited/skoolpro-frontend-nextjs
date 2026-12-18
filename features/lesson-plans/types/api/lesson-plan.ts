@@ -123,3 +123,14 @@ export type CreateLessonPlanPayload = {
   homework?: string | null;
   objectives?: LessonPlanObjectiveInput[] | null;
 };
+
+/**
+ * Body for `PATCH /lesson-plans/{plan}`. The allocation and term are fixed once
+ * the plan exists, so they are omitted here; `lock_version` guards edits.
+ */
+export type UpdateLessonPlanPayload = Omit<
+  CreateLessonPlanPayload,
+  "teaching_allocation_id" | "academic_term_id"
+> & {
+  lock_version: number;
+};

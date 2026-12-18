@@ -14,20 +14,33 @@ import PlanPanel from "./panel";
 const MAX_METHODS = 20;
 const MAX_METHOD_LENGTH = 50;
 
-const chipClass = (isSelected: boolean, isDashed = false) =>
+const chipClass = (
+  isSelected: boolean,
+  isDashed = false,
+  isDisabled = false
+) =>
   cn(
-    "flex cursor-pointer items-center gap-1 rounded-round px-3 py-1 text-[12px] transition-colors",
+    "flex items-center gap-1 rounded-round px-3 py-1 text-[12px] transition-colors",
+    isDisabled ? "cursor-default" : "cursor-pointer",
     isDashed ? "border border-dashed border-primary" : "border",
     isSelected
-      ? "border-primary bg-primary text-white hover:bg-primary-700"
-      : "border-primary bg-base-white text-primary hover:bg-primary-bg"
+      ? cn(
+          "border-primary bg-primary text-white",
+          !isDisabled && "hover:bg-primary-700"
+        )
+      : cn(
+          "border-primary bg-base-white text-primary",
+          !isDisabled && "hover:bg-primary-bg"
+        )
   );
 
 /** Panel 3: method chips, the resources note and the introduction. */
 export default function ApproachPanel({
   methods,
+  readOnly = false,
 }: {
   methods: TeachingMethod[];
+  readOnly?: boolean;
 }) {
   const { control, setValue } = useFormContext<LessonPlanFormData>();
   const selectedMethods =
@@ -41,6 +54,7 @@ export default function ApproachPanel({
   );
 
   const toggleMethod = (value: string) => {
+    if (readOnly) return;
     if (selectedMethods.includes(value)) {
       setValue(
         "teaching_methods",
@@ -57,6 +71,7 @@ export default function ApproachPanel({
   };
 
   const addOtherMethod = () => {
+    if (readOnly) return;
     const value = otherMethod.trim();
     if (!value || value.length > MAX_METHOD_LENGTH) return;
     if (selectedMethods.length >= MAX_METHODS) return;
@@ -83,8 +98,9 @@ export default function ApproachPanel({
                 key={method.value}
                 type="button"
                 aria-pressed={isSelected}
+                disabled={readOnly}
                 onClick={() => toggleMethod(method.value)}
-                className={chipClass(isSelected)}
+                className={chipClass(isSelected, false, readOnly)}
               >
                 {method.label}
               </button>
@@ -96,14 +112,15 @@ export default function ApproachPanel({
               key={method}
               type="button"
               aria-pressed
+              disabled={readOnly}
               onClick={() => toggleMethod(method)}
-              className={chipClass(true)}
+              className={chipClass(true, false, readOnly)}
             >
               {method}
             </button>
           ))}
 
-          {!isAddingOther && (
+          {!readOnly && !isAddingOther && (
             <button
               type="button"
               onClick={() => setIsAddingOther(true)}
@@ -119,7 +136,7 @@ export default function ApproachPanel({
           )}
         </div>
 
-        {isAddingOther && (
+        {!readOnly && isAddingOther && (
           <div className="mt-1 flex items-center gap-2">
             <input
               value={otherMethod}
@@ -152,6 +169,7 @@ export default function ApproachPanel({
         name="teaching_resources"
         label="Teaching resources (notes)"
         maxLength={5000}
+        disabled={readOnly}
       />
 
       <TextArea
@@ -159,6 +177,7 @@ export default function ApproachPanel({
         label="Introduction"
         maxLength={10000}
         className="h-36"
+        disabled={readOnly}
       />
     </PlanPanel>
   );

@@ -5,12 +5,11 @@ import { Controller, useFormContext } from "react-hook-form";
 import { DatePicker, Input, Select } from "@/components/ui/form";
 import type { SelectOption } from "@/components/ui/form/select/select";
 import type { LessonPlanFormData } from "@/features/lesson-plans/schemas/lesson-plan-form-schema";
-import type { MyTeachingAllocation } from "@/features/teaching/types/api/my-teaching";
 
 import PlanPanel from "./panel";
 
 type BasicsPanelProps = {
-  allocations: MyTeachingAllocation[];
+  allocationOptions: SelectOption[];
   /** Terms of the current year; one option when `/me/teaching` names the term. */
   termOptions: SelectOption[];
   isTermLoading: boolean;
@@ -21,6 +20,9 @@ type BasicsPanelProps = {
   isSyllabusPending: boolean;
   /** Empty when the allocation has no scheme, or its entries aren't readable. */
   entryOptions: SelectOption[];
+  /** Existing plans can't change their class/subject or term. */
+  lockPlacement?: boolean;
+  readOnly?: boolean;
   onAllocationChange: (allocationId: string) => void;
   onTopicChange: (topicId: string) => void;
   onSchemeEntryChange: (entryId: string) => void;
@@ -28,7 +30,7 @@ type BasicsPanelProps = {
 
 /** Panel 1: which class, which topic, and when. */
 export default function BasicsPanel({
-  allocations,
+  allocationOptions,
   termOptions,
   isTermLoading,
   termError,
@@ -36,16 +38,13 @@ export default function BasicsPanel({
   hasSyllabus,
   isSyllabusPending,
   entryOptions,
+  lockPlacement = false,
+  readOnly = false,
   onAllocationChange,
   onTopicChange,
   onSchemeEntryChange,
 }: BasicsPanelProps) {
   const { control } = useFormContext<LessonPlanFormData>();
-
-  const allocationOptions: SelectOption[] = allocations.map((allocation) => ({
-    value: allocation.id,
-    label: `${allocation.subject.name} · ${allocation.class_section.name}`,
-  }));
 
   return (
     <PlanPanel number={1} title="What and when">
@@ -60,6 +59,7 @@ export default function BasicsPanel({
               placeholder="Select class & subject"
               options={allocationOptions}
               searchable
+              disabled={readOnly || lockPlacement}
               value={field.value}
               onChange={(value) => {
                 field.onChange(value);
@@ -83,7 +83,12 @@ export default function BasicsPanel({
               onChange={field.onChange}
               // The teacher picks the term, including one they're planning
               // ahead for; only disabled while there is nothing to choose.
-              disabled={isTermLoading || termOptions.length === 0}
+              disabled={
+                readOnly ||
+                lockPlacement ||
+                isTermLoading ||
+                termOptions.length === 0
+              }
             />
           )}
         />
@@ -106,7 +111,7 @@ export default function BasicsPanel({
             options={topicOptions}
             searchable
             isLoading={isSyllabusPending}
-            disabled={!hasSyllabus}
+            disabled={readOnly || !hasSyllabus}
             value={field.value}
             onChange={(value) => {
               field.onChange(value);
@@ -132,6 +137,7 @@ export default function BasicsPanel({
               placeholder="Select scheme entry"
               options={entryOptions}
               searchable
+              disabled={readOnly}
               value={field.value}
               onChange={(value) => {
                 field.onChange(value);
@@ -143,16 +149,27 @@ export default function BasicsPanel({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input name="week_number" label="Week" inputMode="numeric" />
-        <DatePicker name="planned_date" label="Planned date" />
+        <Input
+          name="week_number"
+          label="Week"
+          inputMode="numeric"
+          disabled={readOnly}
+        />
+        <DatePicker name="planned_date" label="Planned date" disabled={readOnly} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input name="title" label="Title *" maxLength={255} />
+        <Input
+          name="title"
+          label="Title *"
+          maxLength={255}
+          disabled={readOnly}
+        />
         <Input
           name="duration_minutes"
           label="Duration (minutes) *"
           inputMode="numeric"
+          disabled={readOnly}
         />
       </div>
     </PlanPanel>

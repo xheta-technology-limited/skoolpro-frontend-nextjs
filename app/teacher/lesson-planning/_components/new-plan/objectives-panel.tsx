@@ -17,12 +17,14 @@ type ObjectivesPanelProps = {
   /** Objectives of the chosen topic, its parent and its subtopics. */
   allowedObjectives: SyllabusTreeObjective[];
   hasTopic: boolean;
+  readOnly?: boolean;
 };
 
 /** Panel 2: pick the syllabus objectives, or write your own. */
 export default function ObjectivesPanel({
   allowedObjectives,
   hasTopic,
+  readOnly = false,
 }: ObjectivesPanelProps) {
   const { control } = useFormContext<LessonPlanFormData>();
   const { fields, append, remove } = useFieldArray({
@@ -44,6 +46,7 @@ export default function ObjectivesPanel({
     }));
 
   const addSyllabusObjective = (objectiveId: string) => {
+    if (readOnly) return;
     const objective = allowedObjectives.find((item) => item.id === objectiveId);
     if (!objective || isFull) return;
 
@@ -55,6 +58,7 @@ export default function ObjectivesPanel({
   };
 
   const addCustomObjective = () => {
+    if (readOnly) return;
     const statement = customStatement.trim();
     if (!statement || isFull) return;
 
@@ -78,8 +82,27 @@ export default function ObjectivesPanel({
     >
       {!hasTopic ? (
         <p className="text-[12px] text-neutrals-700">
-          Choose a topic to see its objectives.
+          {readOnly
+            ? "No topic set for this lesson plan."
+            : "Choose a topic to see its objectives."}
         </p>
+      ) : readOnly ? (
+        fields.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {fields.map((field) => (
+              <li
+                key={field.id}
+                className="flex items-start justify-between gap-3 rounded-s border border-grays-borders px-3 py-2"
+              >
+                <span className="text-[13px] text-neutrals-900">
+                  {field.statement}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[12px] text-neutrals-700">No objectives added.</p>
+        )
       ) : (
         <>
           {fields.length > 0 && (

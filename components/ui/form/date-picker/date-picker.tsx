@@ -12,6 +12,7 @@ type Props = {
   label?: string;
   isWarning?: boolean;
   maxYears?: number;
+  disabled?: boolean;
 };
 
 export default function DatePicker({
@@ -19,11 +20,9 @@ export default function DatePicker({
   label,
   isWarning,
   maxYears,
+  disabled = false,
 }: Props) {
-  const {
-    control,
-    formState: { errors },
-  } = useFormContext();
+  const { control } = useFormContext();
   const [open, setOpen] = useState(false);
   return (
     <Controller
@@ -35,7 +34,10 @@ export default function DatePicker({
           name={name}
           label={label}
           isWarning={isWarning}
-          onClick={() => setOpen(true)}
+          disabled={disabled}
+          onClick={() => {
+            if (!disabled) setOpen(true);
+          }}
           value={
             field.value ? formatDateObjectToString(new Date(field.value)) : ""
           }
@@ -44,6 +46,7 @@ export default function DatePicker({
               open={open}
               setOpen={setOpen}
               maxYears={maxYears}
+              disabled={disabled}
               selected={field.value ? new Date(field.value) : undefined}
               onSelect={(date) => {
                 if (!date) return;
@@ -67,6 +70,7 @@ type CalendarProps = {
   setOpen: Dispatch<SetStateAction<boolean>>;
   selected?: Date;
   maxYears?: number;
+  disabled?: boolean;
 };
 const CalendarContents = ({
   onSelect,
@@ -74,12 +78,18 @@ const CalendarContents = ({
   setOpen,
   selected,
   maxYears,
+  disabled = false,
 }: CalendarProps) => {
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!disabled) setOpen(nextOpen);
+      }}
+    >
       <PopoverTrigger
         render={
-          <button>
+          <button type="button" disabled={disabled}>
             <CalendarIcon size={24} variant="Bulk" />
           </button>
         }
