@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { AddSquare, Edit } from "iconsax-reactjs";
+import { toast } from "sonner";
 
 import { Spinner } from "@/components/animations";
-import { MiniSelector } from "@/components/common";
+import { DeleteModal, MiniSelector } from "@/components/common";
 import HeaderPlusCTA from "@/components/common/header-plus-cta/header-plus-cta";
 import {
   RecordTableEmpty,
@@ -14,6 +15,8 @@ import {
 } from "@/components/common/record-table-section/record-table-frame";
 import TabsNav from "@/components/common/tabs/tabs-nav";
 import { Button } from "@/components/ui/custom-button";
+import { useDeleteLessonPlan } from "@/features/lesson-plans/api/delete-lesson-plan";
+import { useExportLessonPlanPdf } from "@/features/lesson-plans/api/export-lesson-plan-pdf";
 import { useListLessonPlans } from "@/features/lesson-plans/api/list-lesson-plans";
 import type {
   LessonPlanListItem,
@@ -23,6 +26,7 @@ import { useProgressRouter } from "@/features/page-loader";
 import { useGetMyTeaching } from "@/features/teaching/api/get-my-teaching";
 import { cn } from "@/lib/utils";
 
+import LessonPlanActionsMenu from "./lesson-plan-actions-menu";
 import { ROW_ACTIONS, STATUS_CLASSES, STATUS_FILTERS } from "./lesson-plan-status";
 
 const ALL = "all";
@@ -30,8 +34,7 @@ const ALL = "all";
 const COLUMNS = ["Lesson", "Duration", "Class", "Week", "Status", "Action"];
 
 /** Lesson / Duration / Class / Week / Status / a fixed track for the action. */
-const GRID_TEMPLATE =
-  "minmax(0,1fr) 120px 100px 100px 220px 100px";
+const GRID_TEMPLATE = "minmax(0,1fr) 120px 100px 100px 220px 130px";
 
 const WEEK_OPTIONS = [
   { value: ALL, label: "All weeks" },
@@ -76,7 +79,13 @@ export default function LessonPlansView() {
   const [status, setStatus] = useState(ALL);
   const [classSectionId, setClassSectionId] = useState(ALL);
   const [week, setWeek] = useState(ALL);
+  const [deleteTarget, setDeleteTarget] = useState<LessonPlanListItem | null>(
+    null
+  );
   const router = useProgressRouter();
+
+  const deletePlan = useDeleteLessonPlan();
+  const exportPlan = useExportLessonPlanPdf();
 
   const mine = tab === "mine";
 
@@ -97,6 +106,25 @@ export default function LessonPlansView() {
 
   const plans = plansQuery.data?.data ?? [];
   const isFiltered = status !== ALL || classSectionId !== ALL || week !== ALL;
+
+  const handleExport = (plan: LessonPlanListItem) => {
+    exportPlan.mutate(
+      { planId: plan.id, title: plan.title },
+      { onSuccess: () => toast.success("Lesson plan exported") }
+    );
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+
+    try {
+      await deletePlan.mutateAsync(deleteTarget.id);
+      toast.success("Lesson plan deleted");
+      setDeleteTarget(null);
+    } catch {
+      // lib/api already surfaced the error; keep the confirmation open.
+    }
+  };
 
   const classOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -235,18 +263,54 @@ export default function LessonPlansView() {
                   >
                     {plan.status_label}
                   </span>
-                  <RowAction
-                    plan={plan}
-                    onOpen={() =>
-                      router.push(`/teacher/lesson-planning/${plan.id}`)
-                    }
-                  />
+                  <div className="flex items-center gap-1">
+                    <RowAction
+                      plan={plan}
+                      onOpen={() =>
+                        router.push(`/teacher/lesson-planning/${plan.id}`)
+                      }
+                    />
+                    <LessonPlanActionsMenu
+                      label={plan.title}
+                      canDelete={mine && ROW_ACTIONS[plan.status].canEdit}
+                      deleteDisabledReason={
+                        mine
+                          ? "Only draft or returned lesson plans can be deleted."
+                          : "Only your own lesson plans can be deleted."
+                      }
+                      exporting={
+                        exportPlan.isPending &&
+                        exportPlan.variables?.planId === plan.id
+                      }
+                      deleting={
+                        deletePlan.isPending &&
+                        deletePlan.variables === plan.id
+                      }
+                      onExport={() => handleExport(plan)}
+                      onDelete={() => setDeleteTarget(plan)}
+                    />
+                  </div>
                 </RecordTableRow>
               ))
             )}
           </RecordTableFrame>
         </div>
       </div>
+
+      <DeleteModal
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletePlan.isPending) setDeleteTarget(null);
+        }}
+        title="Delete lesson plan?"
+        description={
+          deleteTarget
+            ? `Delete "${deleteTarget.title}"? This can't be undone.`
+            : ""
+        }
+        loading={deletePlan.isPending}
+        onConfirm={handleDelete}
+      />
     </>
   );
 }

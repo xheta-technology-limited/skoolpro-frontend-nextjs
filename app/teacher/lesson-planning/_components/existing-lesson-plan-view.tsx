@@ -7,9 +7,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { Spinner } from "@/components/animations";
+import { DeleteModal } from "@/components/common";
 import BackButton from "@/components/common/back-button/back-button";
 import { Text } from "@/components/ui";
 import { Button } from "@/components/ui/custom-button";
+import { useDeleteLessonPlan } from "@/features/lesson-plans/api/delete-lesson-plan";
+import { useExportLessonPlanPdf } from "@/features/lesson-plans/api/export-lesson-plan-pdf";
 import { useGetLessonPlan } from "@/features/lesson-plans/api/get-lesson-plan";
 import { useSubmitLessonPlan } from "@/features/lesson-plans/api/submit-lesson-plan";
 import { useUpdateLessonPlan } from "@/features/lesson-plans/api/update-lesson-plan";
@@ -23,6 +26,7 @@ import type {
 } from "@/features/lesson-plans/types/api/lesson-plan";
 import { useProgressRouter } from "@/features/page-loader";
 
+import LessonPlanActionsMenu from "./lesson-plan-actions-menu";
 import LessonPlanEditor from "./lesson-plan-editor";
 import {
   lessonPlanDetailToFormValues,
@@ -47,11 +51,15 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
   const router = useProgressRouter();
   const updatePlan = useUpdateLessonPlan();
   const submitPlan = useSubmitLessonPlan();
+  const deletePlan = useDeleteLessonPlan();
+  const exportPlan = useExportLessonPlanPdf();
   const [pendingMode, setPendingMode] = useState<"save" | "submit" | null>(
     null
   );
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const canEdit = ROW_ACTIONS[plan.status].canEdit;
+  const canDelete = plan.status === "draft" || plan.status === "returned";
 
   const form = useForm<LessonPlanFormData>({
     resolver: zodResolver(lessonPlanFormSchema),
@@ -91,25 +99,44 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
 
   const isSaving = pendingMode !== null;
 
+  const handleExport = () => {
+    exportPlan.mutate(
+      { planId: plan.id, title: plan.title },
+      { onSuccess: () => toast.success("Lesson plan exported") }
+    );
+  };
+
+  const handleDelete = async () => {
+    try {
+      await deletePlan.mutateAsync(plan.id);
+      toast.success("Lesson plan deleted");
+      setDeleteOpen(false);
+      router.push("/teacher/lesson-planning");
+    } catch {
+      // lib/api already surfaced the error; keep the plan open.
+    }
+  };
+
   return (
-    <LessonPlanEditor
-      form={form}
-      heading={canEdit ? "Edit Lesson Plan" : "Lesson Plan"}
-      description={STATUS_DESCRIPTIONS[plan.status]}
-      status={plan.status}
-      lockPlacement
-      readOnly={!canEdit}
-      plan={plan}
-      actions={
-        canEdit
-          ? ({ canPlan }) => (
-              <div className="flex flex-wrap justify-end gap-2">
+    <>
+      <LessonPlanEditor
+        form={form}
+        heading={canEdit ? "Edit Lesson Plan" : "Lesson Plan"}
+        description={STATUS_DESCRIPTIONS[plan.status]}
+        status={plan.status}
+        lockPlacement
+        readOnly={!canEdit}
+        plan={plan}
+        actions={() => (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {canEdit && (
+              <>
                 <Button
                   type="button"
                   variant="secondary"
                   onClick={saveChanges}
                   loading={pendingMode === "save"}
-                  disabled={isSaving || !canPlan}
+                  disabled={isSaving}
                 >
                   Save changes
                 </Button>
@@ -117,15 +144,36 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
                   type="button"
                   onClick={submitForReview}
                   loading={pendingMode === "submit"}
-                  disabled={isSaving || !canPlan}
+                  disabled={isSaving}
                 >
                   Submit for review
                 </Button>
-              </div>
-            )
-          : undefined
-      }
-    />
+              </>
+            )}
+            <LessonPlanActionsMenu
+              label={plan.title}
+              canDelete={canDelete}
+              deleteDisabledReason="Only draft or returned lesson plans can be deleted."
+              exporting={exportPlan.isPending}
+              deleting={deletePlan.isPending}
+              onExport={handleExport}
+              onDelete={() => setDeleteOpen(true)}
+            />
+          </div>
+        )}
+      />
+
+      <DeleteModal
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          if (!open && !deletePlan.isPending) setDeleteOpen(false);
+        }}
+        title="Delete lesson plan?"
+        description={`Delete "${plan.title}"? This can't be undone.`}
+        loading={deletePlan.isPending}
+        onConfirm={handleDelete}
+      />
+    </>
   );
 }
 

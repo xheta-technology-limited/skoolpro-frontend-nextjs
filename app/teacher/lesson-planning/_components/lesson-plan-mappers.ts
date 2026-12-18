@@ -1,8 +1,10 @@
 import type {
   CreateLessonPlanPayload,
+  GenerateLessonPlanPayload,
   LessonPlanDetail,
   UpdateLessonPlanPayload,
 } from "@/features/lesson-plans/types/api/lesson-plan";
+import type { AiDraftFormData } from "@/features/lesson-plans/schemas/ai-draft-form-schema";
 import type { LessonPlanFormData } from "@/features/lesson-plans/schemas/lesson-plan-form-schema";
 
 /** A blank line becomes `null` so the API stores "not filled in". */
@@ -82,6 +84,29 @@ export function toUpdateLessonPlanPayload(
     homework: payload.homework,
     objectives: payload.objectives,
     lock_version: lockVersion,
+  };
+}
+
+/**
+ * Map the Draft with AI form to `POST /lesson-plans/generate`: the title and
+ * objectives are intentionally omitted because the AI writes them.
+ */
+export function toGenerateLessonPlanPayload(
+  values: AiDraftFormData
+): GenerateLessonPlanPayload {
+  const hasSchemeEntry = values.scheme_entry_id !== "";
+
+  return {
+    teaching_allocation_id: values.teaching_allocation_id,
+    academic_term_id: values.academic_term_id,
+    curriculum_topic_id: values.curriculum_topic_id,
+    duration_minutes: Number(values.duration_minutes),
+    scheme_entry_id: hasSchemeEntry ? values.scheme_entry_id : null,
+    teaching_methods: values.teaching_methods.length
+      ? values.teaching_methods
+      : null,
+    prompt: optionalText(values.guidance),
+    planned_date: values.planned_date ? values.planned_date.slice(0, 10) : null,
   };
 }
 

@@ -12,6 +12,8 @@ import { Text } from "@/components/ui";
 import { Button } from "@/components/ui/custom-button";
 import { DatePicker, Input, Select, TextArea } from "@/components/ui/form";
 import type { SelectOption } from "@/components/ui/form/select/select";
+import { useGenerateLessonPlan } from "@/features/lesson-plans/api/generate-lesson-plan";
+import { useGetAiUsage } from "@/features/lesson-plans/api/get-ai-usage";
 import { useSchemeOfWork } from "@/features/lesson-plans/api/get-scheme-of-work";
 import { useSyllabusTree } from "@/features/lesson-plans/api/get-syllabus-tree";
 import { useTeachingMethods } from "@/features/lesson-plans/api/get-teaching-methods";
@@ -21,10 +23,13 @@ import {
   emptyAiDraftForm,
   type AiDraftFormData,
 } from "@/features/lesson-plans/schemas/ai-draft-form-schema";
+import type { AiUsageCounter } from "@/features/lesson-plans/types/api/ai-usage";
 import { useGetMyTeaching } from "@/features/teaching/api/get-my-teaching";
 import type { MyTeachingAllocation } from "@/features/teaching/types/api/my-teaching";
+import { useProgressRouter } from "@/features/page-loader";
 import { cn } from "@/lib/utils";
 
+import { toGenerateLessonPlanPayload } from "./lesson-plan-mappers";
 import { pickDefaultTerm } from "./lesson-plan-terms";
 
 const EMPTY_ALLOCATIONS: MyTeachingAllocation[] = [];
@@ -81,8 +86,14 @@ function SideCard({
   );
 }
 
-function UsageProgress({ value, max }: { value: number; max: number }) {
-  const percent = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+function UsageProgress({
+  value,
+  max,
+}: {
+  value: number;
+  max: number | null;
+}) {
+  const percent = max && max > 0 ? Math.min(100, (value / max) * 100) : 0;
 
   return (
     <div className="flex h-2 w-40 items-center overflow-hidden rounded-[5px] bg-grays-borders">
@@ -94,11 +105,32 @@ function UsageProgress({ value, max }: { value: number; max: number }) {
   );
 }
 
-/** AI draft page stub: live pickers, no generation call wired yet. */
+const SHORT_DATE_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+});
+
+function formatResetDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : SHORT_DATE_FORMAT.format(date);
+}
+
+function usageLine(counter: AiUsageCounter, reset: string | null) {
+  const used =
+    counter.limit === null
+      ? `${counter.used} used`
+      : `${counter.used} of ${counter.limit} used`;
+  return reset ? `${used} · resets ${reset}` : used;
+}
+
+/** Draft with AI: live pickers, generation call and usage card. */
 export default function AiDraftView() {
+  const router = useProgressRouter();
   const teachingQuery = useGetMyTeaching();
   const methodsQuery = useTeachingMethods();
   const termsQuery = useListCurrentTerms();
+  const usageQuery = useGetAiUsage();
+  const generatePlan = useGenerateLessonPlan();
 
   const form = useForm<AiDraftFormData>({
     resolver: zodResolver(aiDraftFormSchema),
@@ -229,9 +261,22 @@ export default function AiDraftView() {
         ? "No terms are set up for this academic year yet. Ask an administrator to add them."
         : undefined;
 
-  const handleDraft = form.handleSubmit(() => {
-    toast("AI drafting isn't available yet — this page is a preview.");
+  const handleDraft = form.handleSubmit(async (values) => {
+    try {
+      const plan = await generatePlan.mutateAsync(
+        toGenerateLessonPlanPayload(values)
+      );
+      toast.success("Draft lesson plan created");
+      router.push(`/teacher/lesson-planning/${plan.id}`);
+    } catch {
+      // lib/api already surfaced the error; stay here with the form intact.
+    }
   });
+
+  const usage = usageQuery.data;
+  const aiUnavailable = Boolean(
+    usage && (!usage.enabled || !usage.provider)
+  );
 
   const content = teachingQuery.isPending ? (
     <section className="flex justify-center rounded-ml bg-white py-16">
@@ -420,42 +465,100 @@ export default function AiDraftView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="submit" className={pillButtonClass}>
-              <MagicStar variant="Bulk" size={18} />
-              Draft lesson plan
+            <button
+              type="submit"
+              disabled={generatePlan.isPending || aiUnavailable}
+              className={cn(
+                pillButtonClass,
+                "disabled:cursor-not-allowed disabled:opacity-60"
+              )}
+            >
+              {generatePlan.isPending ? (
+                <Spinner size={18} color="#2b2829" />
+              ) : (
+                <MagicStar variant="Bulk" size={18} />
+              )}
+              {generatePlan.isPending
+                ? "Drafting lesson plan…"
+                : "Draft lesson plan"}
             </button>
             <span className="text-[14px] leading-[1.3] text-neutrals-400">
-              Usually takes 10–30 seconds.
+              {aiUnavailable
+                ? "AI drafting isn't available right now."
+                : "Usually takes 10–30 seconds."}
             </span>
           </div>
         </form>
 
         <div className="flex w-full flex-col gap-2 lg:w-[340px] lg:shrink-0">
           <SideCard title="Your AI usage">
-            <div className="flex flex-col gap-2">
-              <p className="text-[12px] leading-[1.3] text-neutrals-700">
-                School this month
-              </p>
-              <UsageProgress value={112} max={300} />
-              <p className="text-[12px] leading-[1.3] text-neutrals-700">
-                112 of 300 used · resets 1 Dec
-              </p>
-            </div>
+            {usageQuery.isPending ? (
+              <div className="flex justify-center py-6">
+                <Spinner size={28} />
+              </div>
+            ) : usageQuery.isError ? (
+              <div className="flex flex-col items-start gap-2">
+                <p className="text-[12px] leading-[1.3] text-neutrals-700">
+                  Couldn&apos;t load AI usage.
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={usageQuery.isRefetching}
+                  onClick={() => usageQuery.refetch()}
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : usage ? (
+              <>
+                {!usage.enabled && (
+                  <p className="text-[12px] leading-[1.3] text-warning-300">
+                    AI lesson planning isn&apos;t enabled for your school.
+                  </p>
+                )}
 
-            <div className="flex flex-col gap-2">
-              <p className="text-[12px] leading-[1.3] text-neutrals-700">
-                You today
-              </p>
-              <UsageProgress value={3} max={20} />
-              <p className="text-[12px] leading-[1.3] text-neutrals-700">
-                3 of 20 used · resets midnight
-              </p>
-            </div>
+                <div className="flex flex-col gap-2">
+                  <p className="text-[12px] leading-[1.3] text-neutrals-700">
+                    School this month
+                  </p>
+                  <UsageProgress
+                    value={usage.month.used}
+                    max={usage.month.limit}
+                  />
+                  <p className="text-[12px] leading-[1.3] text-neutrals-700">
+                    {usageLine(
+                      usage.month,
+                      formatResetDate(usage.month.resets_at)
+                    )}
+                  </p>
+                </div>
 
-            <p className="text-[12px] leading-[1.3] text-neutrals-700">
-              Provider: Anthropic. Failed drafts count; unavailable ones
-              don&apos;t.
-            </p>
+                <div className="flex flex-col gap-2">
+                  <p className="text-[12px] leading-[1.3] text-neutrals-700">
+                    You today
+                  </p>
+                  <UsageProgress
+                    value={usage.today.used}
+                    max={usage.today.limit}
+                  />
+                  <p className="text-[12px] leading-[1.3] text-neutrals-700">
+                    {usageLine(usage.today, "midnight")}
+                  </p>
+                </div>
+
+                <p className="text-[12px] leading-[1.3] text-neutrals-700">
+                  {usage.provider
+                    ? `Provider: ${usage.provider
+                        .charAt(0)
+                        .toUpperCase()}${usage.provider.slice(
+                        1
+                      )}. Failed drafts count; unavailable ones don't.`
+                    : "No AI provider is configured."}
+                </p>
+              </>
+            ) : null}
           </SideCard>
 
           <SideCard title="What the AI gets">

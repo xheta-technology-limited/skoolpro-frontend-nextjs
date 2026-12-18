@@ -134,3 +134,19 @@ export type UpdateLessonPlanPayload = Omit<
 > & {
   lock_version: number;
 };
+
+/**
+ * Body for `POST /lesson-plans/generate`. The AI writes the title and
+ * objectives, so those are intentionally not sent.
+ */
+export type GenerateLessonPlanPayload = {
+  teaching_allocation_id: string;
+  academic_term_id: string;
+  curriculum_topic_id: string;
+  duration_minutes: number;
+  scheme_entry_id?: string | null;
+  teaching_methods?: string[] | null;
+  prompt?: string | null;
+  planned_date?: string | null;
+  week_number?: number | null;
+};
