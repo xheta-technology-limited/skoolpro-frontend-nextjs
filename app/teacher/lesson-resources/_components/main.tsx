@@ -16,7 +16,7 @@ export default function Main({ data }: Props) {
 
   return (
     <div className="flex gap-4 w-full">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] auto-rows-27 sm:grid-cols-[repeat(auto-fit,minmax(400px,450px))] gap-3 flex-1">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] auto-rows-27 sm:grid-cols-[repeat(auto-fit,minmax(350px,1fr))] lg:grid-cols-[repeat(auto-fit,minmax(350px,450px))] gap-3 flex-1">
         {data.data?.data?.map((r) => (
           <ResourceCard
             onClick={() => setSelectedId(r.id)}

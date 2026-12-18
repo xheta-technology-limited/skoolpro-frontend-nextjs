@@ -62,7 +62,7 @@ interface ResourceInfoProps {
 }
 
 export default function ResourceInfo({ ...props }: ResourceInfoProps) {
-  const isBelowLg = useIsBelowBreakpoint(1024);
+  const isBelowLg = useIsBelowBreakpoint(1150);
 
   return (
     <>
@@ -72,8 +72,11 @@ export default function ResourceInfo({ ...props }: ResourceInfoProps) {
         </FormModal>
       )}
 
-      <div className="hidden lg:block">
-        <Layout className="max-w-112.5" {...props} />
+      <div className="hidden lg:block flex-1 max-w-fit">
+        <Layout
+          className="max-w-112.5 lg:w-112.5 justify-self-end"
+          {...props}
+        />
       </div>
     </>
   );
@@ -252,49 +255,51 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
         />
       </div>
 
-      <div className="mt-5 border-t border-grays-borders pt-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            onClick={() =>
-              window.open(
-                `/api/v1/learning-resources/${resource.id}/download`,
-                "_blank"
-              )
-            }
-            leftIcon={<IconExternalLink size={18} />}
-          >
-            Open
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => setEditOpen(true)}
-          >
-            Edit
-          </Button>
-          {isPublished && (
+      <div className="mt-5 border-t w-full border-grays-borders pt-4">
+        <div className="w-full flex items-center justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() =>
+                window.open(
+                  `/api/v1/learning-resources/${resource.id}/download`,
+                  "_blank"
+                )
+              }
+              leftIcon={<IconExternalLink size={18} />}
+            >
+              Open
+            </Button>
             <Button
               size="sm"
               variant="secondary"
-              onClick={handleArchive}
-              loading={isArchiving}
-              disabled={isArchiving}
+              onClick={() => setEditOpen(true)}
             >
-              Archive
+              Edit
             </Button>
-          )}
-          {canPublish && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={handlePublish}
-              loading={isPublishing}
-              disabled={isPublishing}
-            >
-              Publish
-            </Button>
-          )}
+            {isPublished && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={handleArchive}
+                loading={isArchiving}
+                disabled={isArchiving}
+              >
+                Archive
+              </Button>
+            )}
+            {canPublish && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={handlePublish}
+                loading={isPublishing}
+                disabled={isPublishing}
+              >
+                Publish
+              </Button>
+            )}
+          </div>
           <Button
             size="sm"
             variant="secondary"

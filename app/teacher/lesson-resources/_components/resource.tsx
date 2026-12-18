@@ -60,7 +60,7 @@ export default function ResourceCard({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "w-full max-h-fit rounded-ml border-2 bg-white p-4 text-left shadow-sm transition-colors",
+        "w-full max-h-fit rounded-ml border-2 bg-white p-4 text-left shadow-sm transition-colors overflow-hidden",
         active
           ? "border-[#0F007B]"
           : "border-grays-borders hover:border-primary-200",
