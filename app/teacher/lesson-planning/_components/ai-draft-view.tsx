@@ -271,7 +271,6 @@ export default function AiDraftView() {
                 <Select
                   name="teaching_allocation_id"
                   label="Class *"
-                  placeholder="Select class & subject"
                   options={allocationOptions}
                   searchable
                   value={field.value}
@@ -290,7 +289,6 @@ export default function AiDraftView() {
                 <Select
                   name="academic_term_id"
                   label="Term *"
-                  placeholder="Select term"
                   options={termOptions}
                   isLoading={termsQuery.isLoading}
                   value={field.value}
@@ -312,9 +310,6 @@ export default function AiDraftView() {
               <Select
                 name="curriculum_topic_id"
                 label="Topic *"
-                placeholder={
-                  allocation ? "Select topic" : "Pick a class first"
-                }
                 options={topicOptions}
                 searchable
                 isLoading={Boolean(versionId) && treeQuery.isPending}
@@ -348,13 +343,6 @@ export default function AiDraftView() {
               <Select
                 name="scheme_entry_id"
                 label="Scheme entry"
-                placeholder={
-                  !allocation
-                    ? "Pick a class first"
-                    : !allocation.scheme
-                      ? "No scheme for this class"
-                      : "Select scheme entry"
-                }
                 options={entryOptions}
                 searchable
                 isLoading={Boolean(schemeId) && schemeQuery.isPending}

@@ -56,7 +56,6 @@ export default function BasicsPanel({
             <Select
               name="teaching_allocation_id"
               label="Class & subject"
-              placeholder="Select class & subject"
               options={allocationOptions}
               searchable
               disabled={readOnly || lockPlacement}
@@ -76,7 +75,6 @@ export default function BasicsPanel({
             <Select
               name="academic_term_id"
               label="Term"
-              placeholder="Select term"
               options={termOptions}
               isLoading={isTermLoading}
               value={field.value}
@@ -105,9 +103,6 @@ export default function BasicsPanel({
           <Select
             name="curriculum_topic_id"
             label="Topic *"
-            placeholder={
-              hasSyllabus ? "Select topic" : "No published syllabus yet"
-            }
             options={topicOptions}
             searchable
             isLoading={isSyllabusPending}
@@ -134,7 +129,6 @@ export default function BasicsPanel({
             <Select
               name="scheme_entry_id"
               label="Scheme entry · optional"
-              placeholder="Select scheme entry"
               options={entryOptions}
               searchable
               disabled={readOnly}
