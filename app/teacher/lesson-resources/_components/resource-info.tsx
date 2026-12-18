@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Text } from "@/components/ui";
 import { Button } from "@/components/ui/custom-button";
+import { DeleteModal } from "@/components/common";
 import { cn } from "@/lib/utils";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { DocumentText } from "iconsax-reactjs";
@@ -13,6 +15,7 @@ import { toast } from "sonner";
 import { titleCase } from "@/lib/helpers";
 import { useArchiveResource } from "@/features/learning-resources/api/archive-resource";
 import { usePublishResource } from "@/features/learning-resources/api/publish-resource";
+import { useDeleteResource } from "@/features/learning-resources/api/delete-resource";
 
 interface InfoFieldProps {
   label: string;
@@ -116,6 +119,8 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
   const { mutate: publish, isPending: isPublishing } = usePublishResource(
     resource.id
   );
+  const { mutate: deleteResource, isPending: isDeleting } = useDeleteResource();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const isPublished = resource.status === "published";
   const canPublish =
     resource.status === "draft" || resource.status === "archived";
@@ -134,6 +139,18 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
     publish(undefined, {
       onSuccess: () => toast.success("Resource published."),
     });
+  };
+
+  const handleDelete = () => {
+    deleteResource(
+      { id: resource.id },
+      {
+        onSuccess: () => {
+          toast.success("Resource deleted.");
+          setDeleteOpen(false);
+        },
+      }
+    );
   };
 
   return (
@@ -273,13 +290,24 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
           <Button
             size="sm"
             variant="secondary"
-            onClick={handleAction}
+            onClick={() => setDeleteOpen(true)}
             className="ml-auto border-error-100! text-error-200! hover:bg-[#FDECEC]!"
           >
             Delete
           </Button>
         </div>
       </div>
+
+      <DeleteModal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onConfirm={handleDelete}
+        loading={isDeleting}
+        title="Delete this resource?"
+        description={`"${titleCase(resource.title)}" will be permanently removed. This cannot be undone.`}
+        confirmText="Yes, delete"
+        cancelText="No, keep it"
+      />
     </div>
   );
 }
