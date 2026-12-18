@@ -10,6 +10,7 @@ import { formatSize, getKindStyle, getStatusStyle } from "./resource-styles";
 import FormModal from "@/components/ui/form-modal";
 import useIsBelowBreakpoint from "@/hooks/use-is-below-breakpoint";
 import { IconExternalLink } from "@tabler/icons-react";
+import { titleCase } from "@/lib/helpers";
 
 interface InfoFieldProps {
   label: string;
@@ -163,7 +164,7 @@ function Layout({
         weight="accent"
         className="mt-4 text-neutrals-900"
       >
-        {resource.title}
+        {titleCase(resource.title)}
       </Text>
 
       {resource.description && (

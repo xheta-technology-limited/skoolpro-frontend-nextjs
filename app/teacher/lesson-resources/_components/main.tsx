@@ -81,13 +81,12 @@ export default function Main({ data }: Props) {
   );
   return (
     <div className="flex gap-4 w-full">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(400px,1fr))] gap-3 flex-1">
-        {DUMMY_RESOURCES.map((r, i) => (
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] auto-rows-27 sm:grid-cols-[repeat(auto-fit,minmax(400px,450px))] gap-3 flex-1">
+        {data.data?.data?.map((r, i) => (
           <ResourceCard
             onClick={() => setSelected(r)}
             key={r.id}
             resource={r}
-            usedInPlans={i % 4}
             active={selected?.id === r.id}
           />
         ))}

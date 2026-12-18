@@ -10,6 +10,7 @@ import {
   IconPaperclip,
   IconStack,
 } from "@tabler/icons-react";
+import { titleCase } from "@/lib/helpers";
 
 const getHostname = (url: string): string => {
   try {
@@ -59,7 +60,7 @@ export default function ResourceCard({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "w-full rounded-ml border-2 bg-white p-4 text-left shadow-sm transition-colors",
+        "w-full max-h-fit rounded-ml border-2 bg-white p-4 text-left shadow-sm transition-colors",
         active
           ? "border-[#0F007B]"
           : "border-grays-borders hover:border-primary-200",
@@ -84,7 +85,7 @@ export default function ResourceCard({
               weight="accent"
               className="truncate text-neutrals-900"
             >
-              {resource.title}
+              {titleCase(resource.title)}
             </Text>
             <Text
               as="span"
