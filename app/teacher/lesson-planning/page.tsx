@@ -1,5 +1,6 @@
-import { ComingSoon } from "@/components/common";
+import LessonPlansView from "./_components/lesson-plans-view";
 
-export default function LessonPlanning() {
-  return <ComingSoon />;
+/** Lesson planning tab: the caller's plans and the ones shared with them. */
+export default function Page() {
+  return <LessonPlansView />;
 }
