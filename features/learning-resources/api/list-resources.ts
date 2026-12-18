@@ -17,6 +17,7 @@ export type ListLearningResourcesParams = {
   status?: string;
   q?: string;
   mine?: 1 | 0;
+  page?: number;
   per_page?: number;
 };
 

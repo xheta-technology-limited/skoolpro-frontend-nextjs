@@ -1,5 +1,5 @@
 "use client";
-import { MiniSelector } from "@/components/common";
+import { MiniSelector, Pagination } from "@/components/common";
 import HeaderPlusCTA from "@/components/common/header-plus-cta/header-plus-cta";
 import { Button } from "@/components/ui/custom-button";
 import { SearchInput } from "@/components/ui/form/input";
@@ -34,6 +34,8 @@ const KIND_OPTIONS: {
   { value: "presentation", label: "Presentation" },
 ];
 
+const PAGE_SIZE = 10;
+
 const invert = (value: 0 | 1): 0 | 1 => (value === 1 ? 0 : 1);
 
 export default function Page() {
@@ -66,6 +68,7 @@ function LessonResources() {
   const [mine, setMine] = useState<1 | 0>(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState<string | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data: subjectsData, isPending: isSubjectsPending } = useListSubjects(
@@ -140,6 +143,7 @@ function LessonResources() {
     setAssignmentId(null);
     setTopicId(null);
     setArmId(null);
+    setCurrentPage(1);
   };
 
   const handleAssignmentChange = (value: unknown) => {
@@ -147,14 +151,17 @@ function LessonResources() {
       typeof value === "string" && value !== "none" ? value : null
     );
     setTopicId(null);
+    setCurrentPage(1);
   };
 
   const handleTopicChange = (value: unknown) => {
     setTopicId(typeof value === "string" && value !== "all" ? value : null);
+    setCurrentPage(1);
   };
 
   const handleArmChange = (value: unknown) => {
     setArmId(typeof value === "string" && value !== "all" ? value : null);
+    setCurrentPage(1);
   };
 
   const handleKindChange = (value: unknown) => {
@@ -163,6 +170,7 @@ function LessonResources() {
         ? (value as LearningResource["kind"])
         : "all"
     );
+    setCurrentPage(1);
   };
 
   const handleSearch = (value: string) => {
@@ -173,6 +181,7 @@ function LessonResources() {
     searchDebounceRef.current = setTimeout(() => {
       const trimmed = value.trim();
       setQuery(trimmed.length >= 3 ? trimmed : undefined);
+      setCurrentPage(1);
     }, 300);
   };
 
@@ -183,7 +192,11 @@ function LessonResources() {
     curriculum_topic_id: topicId ?? undefined,
     class_section_id: armId ?? undefined,
     kind: kind === "all" ? undefined : kind,
+    page: currentPage,
+    per_page: PAGE_SIZE,
   });
+
+  const isEmpty = serverData?.data?.data && serverData.data.data.length === 0;
 
   return (
     <div>
@@ -249,7 +262,10 @@ function LessonResources() {
           <ToggleSwitch
             label="Mine only"
             checked={mine === 1}
-            onCheckedChange={() => setMine(invert(mine))}
+            onCheckedChange={() => {
+              setMine(invert(mine));
+              setCurrentPage(1);
+            }}
           />
           <Text className="text-neutrals-700" scale={"caption"}>
             {`Showing ${serverData.data?.data?.length} resources`}
@@ -261,6 +277,16 @@ function LessonResources() {
         {serverData.isLoading ? (
           <div className="w-full flex items-center justify-center py-7">
             <Spinner size={70} />
+          </div>
+        ) : isEmpty ? (
+          <div className="w-fit mx-auto">
+            {" "}
+            <NoData
+              variant="search"
+              title="No Resources"
+              subTitle={"Click the button above to add a new resource"}
+              className="w-97.5 h-143.75"
+            />
           </div>
         ) : serverData.error ? (
           <div className="w-fit mx-auto">
@@ -284,6 +310,17 @@ function LessonResources() {
           <Main data={serverData} />
         )}
       </div>
+
+      {!serverData.error && (serverData.data?.meta?.total ?? 0) > 0 && (
+        <div className="mt-4 overflow-hidden rounded-xl">
+          <Pagination
+            currentPage={serverData.data?.meta?.current_page ?? currentPage}
+            totalItems={serverData.data?.meta?.total ?? 0}
+            pageSize={serverData.data?.meta?.per_page ?? PAGE_SIZE}
+            onPageChange={setCurrentPage}
+          />
+        </div>
+      )}
     </div>
   );
 }

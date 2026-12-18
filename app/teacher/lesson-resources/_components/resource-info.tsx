@@ -16,6 +16,7 @@ import { titleCase } from "@/lib/helpers";
 import { useArchiveResource } from "@/features/learning-resources/api/archive-resource";
 import { usePublishResource } from "@/features/learning-resources/api/publish-resource";
 import { useDeleteResource } from "@/features/learning-resources/api/delete-resource";
+import AddResourceModal from "./modals/add-resource";
 
 interface InfoFieldProps {
   label: string;
@@ -122,13 +123,10 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
   const { mutate: deleteResource, isPending: isDeleting } = useDeleteResource();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const isPublished = resource.status === "published";
   const canPublish =
     resource.status === "draft" || resource.status === "archived";
-
-  const handleAction = () => {
-    alert("Not implemented");
-  };
 
   const handleArchive = () => {
     archive(undefined, {
@@ -268,7 +266,11 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
           >
             Open
           </Button>
-          <Button size="sm" variant="secondary" onClick={handleAction}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setEditOpen(true)}
+          >
             Edit
           </Button>
           {isPublished && (
@@ -315,6 +317,12 @@ function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
         )}" will be permanently removed. This cannot be undone.`}
         confirmText="Yes, delete"
         cancelText="No, keep it"
+      />
+
+      <AddResourceModal
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        resource={resource}
       />
     </div>
   );
