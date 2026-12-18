@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Text } from "@/components/ui";
 import { Button } from "@/components/ui/custom-button";
 import { cn } from "@/lib/utils";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
-import { DocumentText, Export } from "iconsax-reactjs";
+import { DocumentText } from "iconsax-reactjs";
 import { formatSize, getKindStyle, getStatusStyle } from "./resource-styles";
 import FormModal from "@/components/ui/form-modal";
 import useIsBelowBreakpoint from "@/hooks/use-is-below-breakpoint";
 import { IconExternalLink } from "@tabler/icons-react";
+import { toast } from "sonner";
 import { titleCase } from "@/lib/helpers";
+import { useArchiveResource } from "@/features/learning-resources/api/archive-resource";
+import { usePublishResource } from "@/features/learning-resources/api/publish-resource";
 
 interface InfoFieldProps {
   label: string;
@@ -52,7 +54,6 @@ interface ResourceInfoProps {
   resource: LearningResource;
   onOpenChange: () => void;
   usedInPlans?: number;
-  uploadedByName?: string;
   className?: string;
 }
 
@@ -74,12 +75,7 @@ export default function ResourceInfo({ ...props }: ResourceInfoProps) {
   );
 }
 
-function Layout({
-  resource,
-  usedInPlans,
-  uploadedByName,
-  className,
-}: ResourceInfoProps) {
+function Layout({ resource, usedInPlans, className }: ResourceInfoProps) {
   const kindStyle = getKindStyle(resource.kind);
   const statusStyle = getStatusStyle(resource.status);
   const KindIcon = kindStyle.icon;
@@ -100,7 +96,7 @@ function Layout({
     ]
       .filter(Boolean)
       .join(" · ") || "—";
-
+  const uploadedByName = titleCase(resource.uploaded_by.name);
   const uploadedValue =
     [
       uploadedByName,
@@ -114,8 +110,30 @@ function Layout({
       ? `${usedInPlans} lesson ${usedInPlans === 1 ? "plan" : "plans"}`
       : "—";
 
+  const { mutate: archive, isPending: isArchiving } = useArchiveResource(
+    resource.id
+  );
+  const { mutate: publish, isPending: isPublishing } = usePublishResource(
+    resource.id
+  );
+  const isPublished = resource.status === "published";
+  const canPublish =
+    resource.status === "draft" || resource.status === "archived";
+
   const handleAction = () => {
     alert("Not implemented");
+  };
+
+  const handleArchive = () => {
+    archive(undefined, {
+      onSuccess: () => toast.success("Resource archived."),
+    });
+  };
+
+  const handlePublish = () => {
+    publish(undefined, {
+      onSuccess: () => toast.success("Resource published."),
+    });
   };
 
   return (
@@ -230,9 +248,28 @@ function Layout({
           <Button size="sm" variant="secondary" onClick={handleAction}>
             Edit
           </Button>
-          <Button size="sm" variant="secondary" onClick={handleAction}>
-            Archive
-          </Button>
+          {isPublished && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleArchive}
+              loading={isArchiving}
+              disabled={isArchiving}
+            >
+              Archive
+            </Button>
+          )}
+          {canPublish && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handlePublish}
+              loading={isPublishing}
+              disabled={isPublishing}
+            >
+              Publish
+            </Button>
+          )}
           <Button
             size="sm"
             variant="secondary"

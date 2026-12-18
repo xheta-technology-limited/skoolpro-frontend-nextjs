@@ -13,6 +13,12 @@ export type LearningResourceClassSection = {
   name: string;
 };
 
+export type LearningResourceUploadedBy = {
+  id: string;
+  name: string;
+  email: string;
+};
+
 export type Kind =
   | "pdf"
   | "link"
@@ -28,7 +34,7 @@ export type LearningResource = {
   description: string | null;
   kind: Kind;
   kind_label: string;
-  status: string;
+  status: "draft" | "archived" | "published";
   status_label: string;
   subject_level_assignment_id: string;
   subject: LearningResourceSubject;
@@ -41,7 +47,7 @@ export type LearningResource = {
   size_bytes: number | null;
   url: string | null;
   download_url: string | null;
-  uploaded_by: string;
+  uploaded_by: LearningResourceUploadedBy;
   published_at: string | null;
   archived_at: string | null;
   created_at: string;
