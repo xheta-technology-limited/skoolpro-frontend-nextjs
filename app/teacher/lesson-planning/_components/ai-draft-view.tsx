@@ -401,14 +401,14 @@ export default function AiDraftView() {
             maxLength={1000}
           />
 
-          <div className="flex gap-3 rounded-ml bg-sky-soft px-4 py-[14px]">
+          <div className="flex items-start gap-3 rounded-ml bg-sky-soft px-4 py-[14px]">
             <InfoCircle
               variant="Bulk"
               size={22}
               color="currentColor"
               className="shrink-0 text-sky"
             />
-            <p className="text-[14px] leading-[1.3] text-neutrals-900">
+            <p className="min-w-0 flex-1 text-[14px] leading-[1.3] text-neutrals-900">
               Title and objectives aren&apos;t asked for: the AI picks
               objectives from the syllabus for this topic and writes the title.
               You can change everything afterwards.
@@ -431,7 +431,7 @@ export default function AiDraftView() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button type="submit" className={pillButtonClass}>
               <MagicStar variant="Bulk" size={18} />
               Draft lesson plan
