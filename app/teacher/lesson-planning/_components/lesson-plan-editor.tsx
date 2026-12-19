@@ -22,6 +22,7 @@ import type {
 } from "@/features/lesson-plans/types/api/syllabus-tree";
 import { useGetMyTeaching } from "@/features/teaching/api/get-my-teaching";
 import type { MyTeachingAllocation } from "@/features/teaching/types/api/my-teaching";
+import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 
 import ActivitiesPanel from "./new-plan/activities-panel";
 import ApproachPanel from "./new-plan/approach-panel";
@@ -114,6 +115,9 @@ type LessonPlanEditorProps = {
    * doesn't include the saved allocation, term or topic (e.g. a shared plan).
    */
   plan?: LessonPlanDetail;
+  /** New plans stage uploaded resources until their draft is created. */
+  pendingResources?: LearningResource[];
+  onPendingResourcesChange?: (resources: LearningResource[]) => void;
   actions?: (state: { canPlan: boolean }) => ReactNode;
 };
 
@@ -126,6 +130,8 @@ export default function LessonPlanEditor({
   lockPlacement = false,
   readOnly = false,
   plan,
+  pendingResources,
+  onPendingResourcesChange,
   actions,
 }: LessonPlanEditorProps) {
   const teachingQuery = useGetMyTeaching();
@@ -315,6 +321,15 @@ export default function LessonPlanEditor({
           ? "No terms are set up for this academic year yet. Ask an administrator to add them."
           : undefined;
 
+  const resourceScope = plan
+    ? { subject: plan.subject.name, classSection: plan.class_section.name }
+    : allocation
+      ? {
+          subject: allocation.subject.name,
+          classSection: allocation.class_section.name,
+        }
+      : null;
+
   const editor = (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -349,7 +364,13 @@ export default function LessonPlanEditor({
       </div>
 
       <div className="w-full lg:w-[340px] lg:shrink-0">
-        <SideCards />
+        <SideCards
+          plan={plan}
+          readOnly={readOnly}
+          resourceScope={resourceScope}
+          pendingResources={pendingResources}
+          onPendingResourcesChange={onPendingResourcesChange}
+        />
       </div>
     </div>
   );

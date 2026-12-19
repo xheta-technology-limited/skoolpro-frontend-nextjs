@@ -77,6 +77,24 @@ export type LessonPlanActivity = {
   duration_minutes: number | null;
 };
 
+/** One learning resource linked to a plan, in the order families see it. */
+export type LessonPlanResource = {
+  id: string;
+  title: string;
+  description: string | null;
+  kind: string;
+  kind_label: string;
+  status: string;
+  status_label: string;
+  subject_level_assignment_id?: string;
+  class_section_id?: string | null;
+  curriculum_topic_id?: string | null;
+  topic: { id: string; title: string } | null;
+  size_bytes: number | null;
+  url: string | null;
+  sequence: number;
+};
+
 /** The full plan the detail and write endpoints return. */
 export type LessonPlanDetail = LessonPlanListItem & {
   objectives: LessonPlanObjective[];
@@ -87,6 +105,7 @@ export type LessonPlanDetail = LessonPlanListItem & {
   assessment: string | null;
   homework: string | null;
   reflection: string | null;
+  resources: LessonPlanResource[];
   ai_generated: boolean;
   created_by: string;
   submitted_at: string | null;

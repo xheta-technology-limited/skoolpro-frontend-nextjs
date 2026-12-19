@@ -7,12 +7,14 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/custom-button";
 import { useCreateLessonPlan } from "@/features/lesson-plans/api/create-lesson-plan";
+import { useSetLessonPlanResources } from "@/features/lesson-plans/api/set-lesson-plan-resources";
 import { useSubmitLessonPlan } from "@/features/lesson-plans/api/submit-lesson-plan";
 import {
   emptyLessonPlanForm,
   LessonPlanFormData,
   lessonPlanFormSchema,
 } from "@/features/lesson-plans/schemas/lesson-plan-form-schema";
+import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { useProgressRouter } from "@/features/page-loader";
 
 import LessonPlanEditor from "./lesson-plan-editor";
@@ -23,9 +25,13 @@ export default function NewLessonPlanView() {
   const router = useProgressRouter();
   const createPlan = useCreateLessonPlan();
   const submitPlan = useSubmitLessonPlan();
+  const setPlanResources = useSetLessonPlanResources();
   const [pendingMode, setPendingMode] = useState<"draft" | "submit" | null>(
     null
   );
+  const [pendingResources, setPendingResources] = useState<
+    LearningResource[]
+  >([]);
 
   const form = useForm<LessonPlanFormData>({
     resolver: zodResolver(lessonPlanFormSchema),
@@ -43,6 +49,20 @@ export default function NewLessonPlanView() {
       const plan = await createPlan.mutateAsync(
         toCreateLessonPlanPayload(values)
       );
+
+      if (pendingResources.length > 0) {
+        try {
+          await setPlanResources.mutateAsync({
+            planId: plan.id,
+            resourceIds: pendingResources.map((resource) => resource.id),
+          });
+        } catch {
+          // The draft exists now; open it so the teacher can retry linking.
+          router.push(`/teacher/lesson-planning/${plan.id}`);
+          return;
+        }
+      }
+
       if (mode === "submit") await submitPlan.mutateAsync(plan.id);
 
       toast.success(
@@ -68,6 +88,8 @@ export default function NewLessonPlanView() {
       form={form}
       heading="New Lesson Plan"
       description="Choose the class and topic, then write the plan. It's saved as a draft, and nobody sees it until you submit it for review."
+      pendingResources={pendingResources}
+      onPendingResourcesChange={setPendingResources}
       actions={({ canPlan }) => (
         <div className="flex flex-wrap justify-end gap-2">
           <Button
