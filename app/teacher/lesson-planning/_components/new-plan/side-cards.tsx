@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { Add, DocumentUpload } from "iconsax-reactjs";
 
-import { Button } from "@/components/ui/custom-button";
+import { Button, ButtonLink } from "@/components/ui/custom-button";
+import AddResourceModal from "@/app/teacher/lesson-resources/_components/modals/add-resource";
 
 function SideCard({
   title,
@@ -19,54 +22,59 @@ function SideCard({
 }
 
 /**
- * The narrow column beside the panels. Both cards are read-only on a new plan:
- * resources can only be linked once the draft exists, and the notes explain the
- * review cycle rather than recording it.
+ * The narrow column beside the panels. Resources live in the Lesson Resources
+ * library: Link from library opens that page, and Upload new opens its add
+ * resource modal. The notes explain the review cycle.
  */
 export default function SideCards() {
-  return (
-    <div className="flex flex-col gap-2">
-      <SideCard title="Learning resources">
-        <p className="text-[12px] text-neutrals-700">
-          You can link worksheets, slides and videos once the draft is created.
-        </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            leftIcon={<Add variant="Bulk" size={16} />}
-            disabled
-          >
-            Link from library
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            leftIcon={<DocumentUpload variant="Bulk" size={16} />}
-            disabled
-          >
-            Upload new
-          </Button>
-        </div>
-      </SideCard>
+  const [uploadOpen, setUploadOpen] = useState(false);
 
-      <SideCard title="What happens next">
-        <ul className="flex flex-col gap-3 text-[14px] text-neutrals-900">
-          <li>
-            <span className="font-semibold">Draft</span> - only you can see it
-          </li>
-          <li>
-            <span className="font-semibold">Submit for review</span> - it goes to
-            your HOD and locks while it&apos;s reviewed
-          </li>
-          <li>
-            <span className="font-semibold">Published</span> - ready to teach;
-            you can add a reflection afterwards
-          </li>
-        </ul>
-      </SideCard>
-    </div>
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <SideCard title="Learning resources">
+          <p className="text-[12px] text-neutrals-700">
+            You can link worksheets, slides and videos once the draft is created.
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <ButtonLink
+              href="/teacher/lesson-resources"
+              variant="secondary"
+              size="sm"
+              leftIcon={<Add variant="Bulk" size={16} />}
+            >
+              Link from library
+            </ButtonLink>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              leftIcon={<DocumentUpload variant="Bulk" size={16} />}
+              onClick={() => setUploadOpen(true)}
+            >
+              Upload new
+            </Button>
+          </div>
+        </SideCard>
+
+        <SideCard title="What happens next">
+          <ul className="flex flex-col gap-3 text-[14px] text-neutrals-900">
+            <li>
+              <span className="font-semibold">Draft</span> - only you can see it
+            </li>
+            <li>
+              <span className="font-semibold">Submit for review</span> - it goes
+              to your HOD and locks while it&apos;s reviewed
+            </li>
+            <li>
+              <span className="font-semibold">Published</span> - ready to teach;
+              you can add a reflection afterwards
+            </li>
+          </ul>
+        </SideCard>
+      </div>
+
+      <AddResourceModal open={uploadOpen} onOpenChange={setUploadOpen} />
+    </>
   );
 }
