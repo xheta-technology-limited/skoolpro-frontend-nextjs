@@ -60,10 +60,6 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
 
   const canEdit = ROW_ACTIONS[plan.status].canEdit;
   const canDelete = plan.status === "draft" || plan.status === "returned";
-  // Placement is editable while the plan is still a saved draft, then fixed
-  // once it has been submitted (including while it is back for changes).
-  const placementLocked =
-    plan.status === "submitted" || plan.status === "returned";
 
   const form = useForm<LessonPlanFormData>({
     resolver: zodResolver(lessonPlanFormSchema),
@@ -80,7 +76,7 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
     try {
       const updated = await updatePlan.mutateAsync({
         planId: plan.id,
-        data: toUpdateLessonPlanPayload(values, plan.lock_version, plan),
+        data: toUpdateLessonPlanPayload(values, plan.lock_version),
       });
       form.reset(lessonPlanDetailToFormValues(updated));
       if (mode === "submit") await submitPlan.mutateAsync(plan.id);
@@ -128,7 +124,7 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
         heading={canEdit ? "Edit Lesson Plan" : "Lesson Plan"}
         description={STATUS_DESCRIPTIONS[plan.status]}
         status={plan.status}
-        lockPlacement={placementLocked}
+        lockPlacement
         readOnly={!canEdit}
         plan={plan}
         actions={() => (
