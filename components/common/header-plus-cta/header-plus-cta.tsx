@@ -12,6 +12,8 @@ interface Props {
   backHref?: string;
   variant?: "md" | "sm";
   className?: string;
+  /** Extra classes for the action row; use it to widen the default gap. */
+  actionsClassName?: string;
 }
 export default function HeaderPlusCTA({
   header,
@@ -20,6 +22,7 @@ export default function HeaderPlusCTA({
   backHref,
   variant = "md",
   className,
+  actionsClassName,
 }: Props) {
   return (
     <div className={cn(["flex items-center justify-between", className])}>
@@ -35,7 +38,7 @@ export default function HeaderPlusCTA({
         </Text>
       )}
 
-      <div className="flex gap-4">{children}</div>
+      <div className={cn("flex gap-4", actionsClassName)}>{children}</div>
     </div>
   );
 }

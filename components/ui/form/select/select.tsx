@@ -2,7 +2,7 @@
 import { useFormContext, Controller, get, FieldError } from "react-hook-form";
 import { XIcon } from "@phosphor-icons/react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
-import { ArrowSquareDown } from "iconsax-reactjs";
+import { ArrowSquareDown, Lock } from "iconsax-reactjs";
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Spinner } from "@/components/animations";
@@ -26,6 +26,8 @@ export type SelectProps = {
   isWarning?: boolean;
   icon?: React.ReactNode;
   info?: string;
+  /** Shows a lock beside the label for a fixed field. */
+  locked?: boolean;
   onChange?: (value: string) => void;
   /** `compact` renders a small outlined pill instead of the tall filled field. */
   variant?: "default" | "compact";
@@ -43,6 +45,7 @@ const Select = ({
   isLoadingText = "Loading",
   icon,
   info,
+  locked = false,
   onChange,
   variant = "default",
 }: SelectProps) => {
@@ -81,6 +84,7 @@ const Select = ({
     isLoadingText,
     icon,
     info,
+    locked,
     label,
     error,
     variant,
@@ -139,6 +143,7 @@ const SelectInner = ({
   isLoadingText = "Loading",
   icon,
   info,
+  locked,
   error,
   variant = "default",
   isOpen,
@@ -166,6 +171,7 @@ const SelectInner = ({
     isOpen || Boolean(selectedOption) || (searchable && searchTerm.length > 0);
 
   const isDisabled = disabled || isLoading;
+  const isLocked = Boolean(locked);
 
   const openList = () => {
     if (isDisabled) return;
@@ -262,15 +268,24 @@ const SelectInner = ({
         <label
           htmlFor="floating_select"
           className={clsx(
-            "absolute text-neutral-400 transition-all pointer-events-none",
+            "absolute transition-all pointer-events-none",
             isFloating
               ? "top-0 text-[0.75rem]"
               : "top-4 text-[0.875rem] md:text-[1rem]",
             "left-ml",
-            isDisabled && "text-neutrals-100"
+            isLocked
+              ? "font-medium text-neutrals-700"
+              : isDisabled
+                ? "text-neutrals-100"
+                : "text-neutral-400"
           )}
         >
-          {label}
+          <span className="inline-flex items-center gap-1">
+            {label}
+            {isLocked && label && (
+              <Lock variant="Bulk" size={12} aria-hidden="true" />
+            )}
+          </span>
         </label>
       )}
 

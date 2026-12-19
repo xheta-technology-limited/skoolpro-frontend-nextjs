@@ -262,7 +262,13 @@ function ResourceFields({ mode, assignmentId }: ResourceFieldsProps) {
   );
 }
 
-function CreateResourceForm({ onClose }: { onClose: () => void }) {
+function CreateResourceForm({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated?: (resource: LearningResource, published: boolean) => void;
+}) {
   const methods = useForm<
     CreateResourceFormInput,
     unknown,
@@ -302,8 +308,9 @@ function CreateResourceForm({ onClose }: { onClose: () => void }) {
 
     setPendingAction(publish === 1 ? "publish" : "draft");
     mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (resource) => {
         toast.success(publish === 1 ? "Resource published." : "Draft saved.");
+        onCreated?.(resource, publish === 1);
         onClose();
       },
       onSettled: () => setPendingAction(null),
@@ -428,12 +435,15 @@ interface AddResourceModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   resource?: LearningResource | null;
+  /** Called after a new resource is created, with whether it was published. */
+  onCreated?: (resource: LearningResource, published: boolean) => void;
 }
 
 export default function AddResourceModal({
   open,
   onOpenChange,
   resource,
+  onCreated,
 }: AddResourceModalProps) {
   const handleClose = () => onOpenChange(false);
 
@@ -452,7 +462,7 @@ export default function AddResourceModal({
             onClose={handleClose}
           />
         ) : (
-          <CreateResourceForm onClose={handleClose} />
+          <CreateResourceForm onClose={handleClose} onCreated={onCreated} />
         )
       ) : null}
     </FormModal>
