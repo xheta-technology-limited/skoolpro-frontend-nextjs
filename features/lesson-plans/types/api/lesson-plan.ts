@@ -157,13 +157,16 @@ export type CreateLessonPlanPayload = {
 };
 
 /**
- * Body for `PATCH /lesson-plans/{plan}`. The allocation and term are fixed once
- * the plan exists, so they are omitted here; `lock_version` guards edits.
+ * Body for `PATCH /lesson-plans/{plan}`. `lock_version` guards edits; the
+ * placement fields are sent only when a draft changes them, since submitted
+ * and returned plans keep their class, subject and term.
  */
 export type UpdateLessonPlanPayload = Omit<
   CreateLessonPlanPayload,
   "teaching_allocation_id" | "academic_term_id"
 > & {
+  teaching_allocation_id?: string;
+  academic_term_id?: string;
   lock_version: number;
 };
 

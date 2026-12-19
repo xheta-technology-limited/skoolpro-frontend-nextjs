@@ -149,9 +149,12 @@ export default function LessonPlanEditor({
   const allocations =
     teachingQuery.data?.allocations ?? EMPTY_ALLOCATIONS;
   const allocation = allocations.find((item) => item.id === allocationId);
-  // An existing plan is pinned to the syllabus version it was written against.
+  // A plan pinned to its saved allocation keeps the syllabus version it was
+  // written against; a draft that changes class/subject switches syllabi.
   const versionId =
-    plan?.syllabus_version_id || allocation?.syllabus_version_id || undefined;
+    plan && allocationId === plan.teaching_allocation_id
+      ? plan.syllabus_version_id || allocation?.syllabus_version_id
+      : allocation?.syllabus_version_id || plan?.syllabus_version_id;
   const schemeId = allocation?.scheme?.id;
 
   const treeQuery = useSyllabusTree(versionId);

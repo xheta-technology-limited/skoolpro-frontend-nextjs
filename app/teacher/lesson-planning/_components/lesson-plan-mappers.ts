@@ -60,14 +60,31 @@ export function toCreateLessonPlanPayload(
 }
 
 /**
- * The edit endpoint rejects the allocation and term because those are fixed
- * once a plan exists. Send every editable field plus the lock version read last.
+ * The edit endpoint accepts placement changes only while the plan is a draft.
+ * Send those fields just when they changed, and every editable field plus the
+ * lock version read last.
  */
 export function toUpdateLessonPlanPayload(
   values: LessonPlanFormData,
-  lockVersion: number
+  lockVersion: number,
+  plan: Pick<
+    LessonPlanDetail,
+    "status" | "teaching_allocation_id" | "academic_term_id"
+  >
 ): UpdateLessonPlanPayload {
   const payload = toCreateLessonPlanPayload(values);
+  const placement: Partial<
+    Pick<LessonPlanDetail, "teaching_allocation_id" | "academic_term_id">
+  > = {};
+
+  if (plan.status === "draft") {
+    if (values.teaching_allocation_id !== plan.teaching_allocation_id) {
+      placement.teaching_allocation_id = values.teaching_allocation_id;
+    }
+    if (values.academic_term_id !== plan.academic_term_id) {
+      placement.academic_term_id = values.academic_term_id;
+    }
+  }
 
   return {
     curriculum_topic_id: payload.curriculum_topic_id,
@@ -83,6 +100,7 @@ export function toUpdateLessonPlanPayload(
     assessment: payload.assessment,
     homework: payload.homework,
     objectives: payload.objectives,
+    ...placement,
     lock_version: lockVersion,
   };
 }
