@@ -59,6 +59,7 @@ export default function BasicsPanel({
               options={allocationOptions}
               searchable
               disabled={readOnly || lockPlacement}
+              locked={lockPlacement}
               value={field.value}
               onChange={(value) => {
                 field.onChange(value);
@@ -87,6 +88,7 @@ export default function BasicsPanel({
                 isTermLoading ||
                 termOptions.length === 0
               }
+              locked={lockPlacement}
             />
           )}
         />

@@ -33,6 +33,7 @@ import ObjectivesPanel, {
 } from "./new-plan/objectives-panel";
 import SideCards from "./new-plan/side-cards";
 import PlanPageHeader from "./plan-page-header";
+import ReturnedPlanNote from "./returned-plan-note";
 import { pickDefaultTerm } from "./lesson-plan-terms";
 
 const EMPTY_ALLOCATIONS: MyTeachingAllocation[] = [];
@@ -397,6 +398,8 @@ export default function LessonPlanEditor({
           status={status}
           actions={actions?.({ canPlan })}
         />
+
+        {plan?.status === "returned" && <ReturnedPlanNote plan={plan} />}
 
         {plan ? (
           editor

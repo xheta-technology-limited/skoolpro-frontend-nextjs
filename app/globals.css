@@ -79,6 +79,7 @@
      behind its "Returned" cell, which have no equivalent in the palette above. */
   --color-ok: #2f7d54;
   --color-error-bg: #f8e9e9;
+  --color-danger: #b23b3b;
 
   --color-grays-borders: #f0ebfb;
 
