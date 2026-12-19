@@ -95,6 +95,18 @@ export type LessonPlanResource = {
   sequence: number;
 };
 
+/** One entry in a plan's review history, oldest first. */
+export type LessonPlanReview = {
+  id: string;
+  /** Stage that acted (`hod`, `principal`); null for the author's submission. */
+  stage: string | null;
+  /** `submitted`, `approved`, `returned` or `withdrawn`. */
+  action: string;
+  actor_user_id: string;
+  comment: string | null;
+  created_at: string;
+};
+
 /** The full plan the detail and write endpoints return. */
 export type LessonPlanDetail = LessonPlanListItem & {
   objectives: LessonPlanObjective[];
@@ -106,6 +118,7 @@ export type LessonPlanDetail = LessonPlanListItem & {
   homework: string | null;
   reflection: string | null;
   resources: LessonPlanResource[];
+  reviews: LessonPlanReview[];
   ai_generated: boolean;
   created_by: string;
   submitted_at: string | null;

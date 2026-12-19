@@ -5,7 +5,6 @@ import {
   useState,
   type DragEvent,
   type KeyboardEvent,
-  type ReactNode,
 } from "react";
 import { Add, CloseCircle, DocumentText, DocumentUpload } from "iconsax-reactjs";
 import { toast } from "sonner";
@@ -16,6 +15,9 @@ import { useSetLessonPlanResources } from "@/features/lesson-plans/api/set-lesso
 import type { LessonPlanDetail } from "@/features/lesson-plans/types/api/lesson-plan";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { cn } from "@/lib/utils";
+
+import ReviewHistoryCard from "./review-history-card";
+import SideCard from "./side-card";
 
 const MAX_RESOURCES = 30;
 
@@ -71,21 +73,6 @@ function resourceMeta(resource: CardResource): string | null {
   if (resource.sizeBytes !== null) parts.push(formatSize(resource.sizeBytes));
   if (resource.topicTitle) parts.push(resource.topicTitle);
   return parts.length > 0 ? parts.join(" · ") : null;
-}
-
-function SideCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4 rounded-ml bg-white p-6">
-      <h2 className="text-[16px] uppercase text-neutrals-700">{title}</h2>
-      {children}
-    </section>
-  );
 }
 
 type ResourceScope = {
@@ -386,6 +373,8 @@ export default function SideCards({
             </div>
           )}
         </SideCard>
+
+        {plan && <ReviewHistoryCard plan={plan} />}
 
         <SideCard title="What happens next">
           <ul className="flex flex-col gap-3 text-[14px] text-neutrals-900">
