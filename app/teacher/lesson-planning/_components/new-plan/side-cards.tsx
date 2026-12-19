@@ -9,13 +9,16 @@ import {
 import { Add, CloseCircle, DocumentText, DocumentUpload } from "iconsax-reactjs";
 import { toast } from "sonner";
 
-import { Button, ButtonLink } from "@/components/ui/custom-button";
+import { Button } from "@/components/ui/custom-button";
 import AddResourceModal from "@/app/teacher/lesson-resources/_components/modals/add-resource";
 import { useSetLessonPlanResources } from "@/features/lesson-plans/api/set-lesson-plan-resources";
 import type { LessonPlanDetail } from "@/features/lesson-plans/types/api/lesson-plan";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { cn } from "@/lib/utils";
 
+import LibraryResourcePicker, {
+  type LibraryResourceScope,
+} from "./library-resource-picker";
 import ReviewHistoryCard from "./review-history-card";
 import SideCard from "./side-card";
 
@@ -75,16 +78,11 @@ function resourceMeta(resource: CardResource): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-type ResourceScope = {
-  subject: string;
-  classSection: string;
-};
-
 type SideCardsProps = {
   /** Existing plan whose linked resources are shown and edited. */
   plan?: LessonPlanDetail;
   readOnly?: boolean;
-  resourceScope?: ResourceScope | null;
+  resourceScope?: LibraryResourceScope | null;
   /** New plans stage resources locally until the draft is created. */
   pendingResources?: LearningResource[];
   onPendingResourcesChange?: (resources: LearningResource[]) => void;
@@ -104,6 +102,7 @@ export default function SideCards({
 }: SideCardsProps) {
   const setResources = useSetLessonPlanResources();
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [optimistic, setOptimistic] = useState<{
     base: LessonPlanDetail["resources"];
     ids: string[];
@@ -137,16 +136,18 @@ export default function SideCards({
 
   const resources = plan ? planDisplay : pendingResources.map(toCardResource);
 
-  const persistPlanOrder = async (ids: string[]) => {
-    if (!plan || !canEdit) return;
+  const persistPlanOrder = async (ids: string[]): Promise<boolean> => {
+    if (!plan || !canEdit) return false;
     const previousIds = planDisplayBase.map((resource) => resource.id);
     setOptimistic({ base: planResources, ids });
 
     try {
       await setResources.mutateAsync({ planId: plan.id, resourceIds: ids });
+      return true;
     } catch {
       // lib/api already surfaced the error; restore the last saved order.
       setOptimistic({ base: planResources, ids: previousIds });
+      return false;
     }
   };
 
@@ -209,6 +210,33 @@ export default function SideCards({
     }
 
     onPendingResourcesChange?.([...pendingResources, resource]);
+  };
+
+  const handleLinkLibraryResources = async (
+    selected: LearningResource[]
+  ): Promise<boolean> => {
+    if (!canEdit || saving) return false;
+
+    const existingIds = new Set(resources.map((resource) => resource.id));
+    const fresh = selected.filter(
+      (resource) => !existingIds.has(resource.id)
+    );
+    if (fresh.length === 0) return true;
+
+    if (resources.length + fresh.length > MAX_RESOURCES) {
+      toast.error("A lesson plan can include up to 30 resources.");
+      return false;
+    }
+
+    if (plan) {
+      return persistPlanOrder([
+        ...resources.map((resource) => resource.id),
+        ...fresh.map((resource) => resource.id),
+      ]);
+    }
+
+    onPendingResourcesChange?.([...pendingResources, ...fresh]);
+    return true;
   };
 
   const handleDragStart = (
@@ -352,14 +380,16 @@ export default function SideCards({
 
           {canEdit && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <ButtonLink
-                href="/teacher/lesson-resources"
+              <Button
+                type="button"
                 variant="secondary"
                 size="sm"
                 leftIcon={<Add variant="Bulk" size={16} />}
+                disabled={saving || resources.length >= MAX_RESOURCES}
+                onClick={() => setLibraryOpen(true)}
               >
                 Link from library
-              </ButtonLink>
+              </Button>
               <Button
                 type="button"
                 variant="secondary"
@@ -376,20 +406,12 @@ export default function SideCards({
 
         {plan && <ReviewHistoryCard plan={plan} />}
 
-        <SideCard title="What happens next">
-          <ul className="flex flex-col gap-3 text-[14px] text-neutrals-900">
-            <li>
-              <span className="font-semibold">Draft</span> - only you can see it
-            </li>
-            <li>
-              <span className="font-semibold">Submit for review</span> - it goes
-              to your HOD and locks while it&apos;s reviewed
-            </li>
-            <li>
-              <span className="font-semibold">Published</span> - ready to teach;
-              you can add a reflection afterwards
-            </li>
-          </ul>
+        <SideCard title="After it's published">
+          <p className="text-[12px] leading-[1.3] text-neutrals-700">
+            The plan locks. You can still add a{" "}
+            <span className="font-semibold">reflection</span> on how the lesson
+            went — the only field editable after publishing.
+          </p>
         </SideCard>
       </div>
 
@@ -398,6 +420,18 @@ export default function SideCards({
         onOpenChange={setUploadOpen}
         onCreated={handleCreated}
       />
+
+      {libraryOpen && (
+        <LibraryResourcePicker
+          open
+          onOpenChange={setLibraryOpen}
+          scope={resourceScope ?? null}
+          linkedResourceIds={resources.map((resource) => resource.id)}
+          remainingSlots={Math.max(0, MAX_RESOURCES - resources.length)}
+          submitting={saving}
+          onConfirm={handleLinkLibraryResources}
+        />
+      )}
     </>
   );
 }

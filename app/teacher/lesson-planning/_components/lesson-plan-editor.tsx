@@ -322,11 +322,24 @@ export default function LessonPlanEditor({
           : undefined;
 
   const resourceScope = plan
-    ? { subject: plan.subject.name, classSection: plan.class_section.name }
+    ? {
+        subject: plan.subject.name,
+        classSection: plan.class_section.name,
+        subjectId: plan.subject.id,
+        classSectionId: plan.class_section.id,
+        subjectLevelAssignmentId:
+          allocation?.subject_level_assignment_id ??
+          plan.resources.find(
+            (resource) => resource.subject_level_assignment_id
+          )?.subject_level_assignment_id,
+      }
     : allocation
       ? {
           subject: allocation.subject.name,
           classSection: allocation.class_section.name,
+          subjectId: allocation.subject.id,
+          classSectionId: allocation.class_section.id,
+          subjectLevelAssignmentId: allocation.subject_level_assignment_id,
         }
       : null;
 
