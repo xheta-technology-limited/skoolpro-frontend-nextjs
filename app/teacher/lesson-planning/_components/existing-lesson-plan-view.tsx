@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -33,9 +33,6 @@ import {
   toUpdateLessonPlanPayload,
 } from "./lesson-plan-mappers";
 import { ROW_ACTIONS } from "./lesson-plan-status";
-
-/** Fixed timestamp for the local-only returned preview review row. */
-const PREVIEW_RETURNED_AT = new Date().toISOString();
 
 const STATUS_DESCRIPTIONS: Record<LessonPlanStatus, string> = {
   draft:
@@ -194,7 +191,6 @@ function PlanLoading() {
 /** Existing lesson plan: reuses the editor shell with the plan's status. */
 function ExistingLessonPlanContent() {
   const { planId } = useParams<{ planId: string }>();
-  const searchParams = useSearchParams();
   const planQuery = useGetLessonPlan(planId);
 
   if (planQuery.isPending) {
@@ -224,34 +220,8 @@ function ExistingLessonPlanContent() {
   }
 
   const plan = planQuery.data;
-  const previewReturned =
-    process.env.NODE_ENV === "development" &&
-    plan.status === "draft" &&
-    searchParams.get("preview") === "returned";
 
-  // Local-only preview so the returned-plan UI can be developed before the
-  // reviewer flow exists. Production builds never derive this state.
-  const editorPlan: LessonPlanDetail = previewReturned
-    ? {
-        ...plan,
-        status: "returned",
-        status_label: "Returned for changes",
-        reviews: [
-          ...(plan.reviews ?? []),
-          {
-            id: "preview-returned-review",
-            stage: "hod",
-            action: "returned",
-            actor_user_id: "preview-reviewer",
-            comment:
-              "Preview only: add an assessment for the second objective.",
-            created_at: PREVIEW_RETURNED_AT,
-          },
-        ],
-      }
-    : plan;
-
-  return <ExistingLessonPlanEditor key={plan.id} plan={editorPlan} />;
+  return <ExistingLessonPlanEditor key={plan.id} plan={plan} />;
 }
 
 /**
