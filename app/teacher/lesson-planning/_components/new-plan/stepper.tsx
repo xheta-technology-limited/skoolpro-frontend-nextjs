@@ -6,30 +6,31 @@ import { cn } from "@/lib/utils";
 const STEPS = ["Draft", "Submitted", "Returned", "Published"] as const;
 
 type Step = (typeof STEPS)[number];
-type StepState = "passed" | "current" | "upcoming";
+type StepState = "passed" | "current" | "upcoming" | "optional";
 
 /**
- * Where each status leaves the bar. `Returned` is a loop back rather than a
- * milestone, so a published plan never marks it and an awaiting-principal plan
- * sits on `Published`.
+ * Where each status leaves the bar. `Returned` is an optional branch for plans
+ * a reviewer sends back, not a required milestone: approval goes straight from
+ * `submitted` to `published`, so `Returned` stays muted unless the plan is
+ * actually back with its author.
  */
 const STEP_STATES: Record<LessonPlanStatus, Record<Step, StepState>> = {
   draft: {
     Draft: "current",
     Submitted: "upcoming",
-    Returned: "upcoming",
+    Returned: "optional",
     Published: "upcoming",
   },
   submitted: {
     Draft: "passed",
     Submitted: "current",
-    Returned: "upcoming",
+    Returned: "optional",
     Published: "upcoming",
   },
   awaiting_principal: {
     Draft: "passed",
     Submitted: "passed",
-    Returned: "upcoming",
+    Returned: "optional",
     Published: "current",
   },
   returned: {
@@ -41,14 +42,15 @@ const STEP_STATES: Record<LessonPlanStatus, Record<Step, StepState>> = {
   published: {
     Draft: "passed",
     Submitted: "passed",
-    Returned: "upcoming",
+    Returned: "optional",
     Published: "passed",
   },
 };
 
 /**
  * Where the plan sits in the review cycle: passed steps carry a tick and a green
- * label, the current one is tinted and semibold, and upcoming steps stay grey.
+ * label, the current one is tinted and semibold, upcoming steps stay grey and
+ * optional branch steps are muted.
  */
 export default function LessonPlanStepper({
   status = "draft",
@@ -84,7 +86,8 @@ export default function LessonPlanStepper({
                 "text-[13px]",
                 isPassed && "text-ok",
                 isCurrent && "font-semibold text-primary",
-                state === "upcoming" && "text-neutrals-700"
+                state === "upcoming" && "text-neutrals-700",
+                state === "optional" && "text-neutrals-400"
               )}
             >
               {isPassed && <span className="sr-only">Completed: </span>}
