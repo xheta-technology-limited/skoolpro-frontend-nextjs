@@ -10,7 +10,7 @@ const durationMinutes = z.string().refine((value) => {
   return count >= 5 && count <= 600;
 }, "Enter 5 to 600 minutes");
 
-/** The AI draft stub form: the visible pickers plus the teacher's guidance. */
+/** The AI draft form: the visible pickers plus the teacher's guidance. */
 export const aiDraftFormSchema = z.object({
   teaching_allocation_id: requiredString,
   academic_term_id: requiredString,
