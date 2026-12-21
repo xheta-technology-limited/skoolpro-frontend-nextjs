@@ -9,6 +9,8 @@ type RequestOptions = {
   cache?: RequestCache;
   raw?: boolean;
   responseType?: "json" | "blob";
+  /** Skip the error toast; for optional calls the caller degrades gracefully. */
+  silent?: boolean;
 };
 var baseClient: string | undefined;
 if (typeof window === "undefined") {
@@ -70,6 +72,7 @@ async function request<T>(
     cache = "no-store",
     raw = false,
     responseType = "json",
+    silent = false,
   } = options;
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
@@ -108,7 +111,7 @@ async function request<T>(
           : redirect("/login");
         throw new ApiError(err.message, res.status, err?.errors);
       }
-      if (typeof window !== "undefined") {
+      if (typeof window !== "undefined" && !silent) {
         toast.error(err.message);
       }
 

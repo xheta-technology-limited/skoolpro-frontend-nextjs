@@ -1,5 +1,7 @@
-import { ComingSoon } from "@/components/common";
+import { redirect } from "next/navigation";
 
-export default function LessonPlanning() {
-  return <ComingSoon />;
+// /teacher/lesson-planning has no content of its own — the Mine and Shared
+// tabs are separate routes, so land on the first one.
+export default function LessonPlanningPage() {
+  redirect("/teacher/lesson-planning/mine");
 }
