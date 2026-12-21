@@ -4,6 +4,7 @@ import {
   MoneyChange,
   Book,
   Book1,
+  BookSaved,
   Building,
   Hospital,
   Bookmark,
@@ -90,7 +91,7 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
   },
   {
     label: "Accounting",
-    href: "/dashboard/fees",
+    href: "/super-admin/fees",
     icon: MoneyChange,
   },
   {
@@ -126,28 +127,34 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
     ],
   },
   {
+    label: "Curricula",
+    href: "/super-admin/curricula",
+    icon: BookSaved,
+    keywords: ["curricula", "curriculum", "syllabus", "syllabi"],
+  },
+  {
     label: "Exam & Result",
-    href: "/dashboard/exams",
+    href: "/super-admin/exams",
     icon: Book,
   },
   {
     label: "Hostel",
-    href: "/dashboard/hostel",
+    href: "/super-admin/hostel",
     icon: Building,
   },
   {
     label: "Health",
-    href: "/dashboard/health",
+    href: "/super-admin/health",
     icon: Hospital,
   },
   {
     label: "Library",
-    href: "/dashboard/library",
+    href: "/super-admin/library",
     icon: Bookmark,
   },
   {
     label: "Transport",
-    href: "/dashboard/transport",
+    href: "/super-admin/transport",
     icon: Car,
   },
   {
@@ -218,12 +225,12 @@ export const dashboardNavigation: DashboardNavigationItem[] = [
   },
   {
     label: "Notification",
-    href: "/dashboard/notifications",
+    href: "/super-admin/notifications",
     icon: DirectNotification,
   },
   {
     label: "Settings",
-    href: "/dashboard/settings",
+    href: "/super-admin/settings",
     icon: Setting2,
   },
   {
