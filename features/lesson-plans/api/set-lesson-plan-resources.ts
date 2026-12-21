@@ -34,7 +34,12 @@ export const useSetLessonPlanResources = () => {
     SetLessonPlanResourcesVariables
   >({
     mutationFn: (variables) => setLessonPlanResources(variables),
-    onSuccess: (plan) => {
+    onSuccess: async (plan) => {
+      // An in-flight GET started before this PUT could land afterwards and
+      // overwrite the linked resources with the old set.
+      await queryClient.cancelQueries({
+        queryKey: lessonPlanKeys.detail(plan.id),
+      });
       queryClient.setQueryData(lessonPlanKeys.detail(plan.id), plan);
     },
   });

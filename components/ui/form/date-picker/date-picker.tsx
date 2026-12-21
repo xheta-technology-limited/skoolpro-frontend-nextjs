@@ -3,7 +3,7 @@ import { Dispatch, SetStateAction, useState } from "react";
 import { Calendar } from "../../calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "../../popover";
 import { Input } from "../input";
-import { Calendar as CalendarIcon } from "iconsax-reactjs";
+import { Calendar as CalendarIcon, CloseCircle } from "iconsax-reactjs";
 import { useFormContext, Controller } from "react-hook-form";
 import { formatDateObjectToString } from "@/lib/utils/format-date";
 
@@ -13,7 +13,26 @@ type Props = {
   isWarning?: boolean;
   maxYears?: number;
   disabled?: boolean;
+  /** Shows a clear button when a date is set. */
+  clearable?: boolean;
 };
+
+/**
+ * Reads a date picked by the calendar. A date-only value is a calendar day, not
+ * an instant, so it is built as local midnight; `new Date("YYYY-MM-DD")` would
+ * be UTC midnight and display the previous day west of UTC.
+ */
+function parseDateValue(value: string): Date {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (dateOnly) {
+    return new Date(
+      Number(dateOnly[1]),
+      Number(dateOnly[2]) - 1,
+      Number(dateOnly[3])
+    );
+  }
+  return new Date(value);
+}
 
 export default function DatePicker({
   name,
@@ -21,6 +40,7 @@ export default function DatePicker({
   isWarning,
   maxYears,
   disabled = false,
+  clearable = false,
 }: Props) {
   const { control } = useFormContext();
   const [open, setOpen] = useState(false);
@@ -28,38 +48,54 @@ export default function DatePicker({
     <Controller
       name={name}
       control={control}
-      render={({ field }) => (
-        <Input
-          readOnly
-          name={name}
-          label={label}
-          isWarning={isWarning}
-          disabled={disabled}
-          onClick={() => {
-            if (!disabled) setOpen(true);
-          }}
-          value={
-            field.value ? formatDateObjectToString(new Date(field.value)) : ""
-          }
-          icon={
-            <CalendarContents
-              open={open}
-              setOpen={setOpen}
-              maxYears={maxYears}
-              disabled={disabled}
-              selected={field.value ? new Date(field.value) : undefined}
-              onSelect={(date) => {
-                if (!date) return;
-                // Shift by the timezone offset so toISOString() keeps the same calendar day
-                const localISOString = new Date(
-                  date.getTime() - date.getTimezoneOffset() * 60000
-                ).toISOString();
-                field.onChange(localISOString);
-              }}
-            />
-          }
-        />
-      )}
+      render={({ field }) => {
+        const selectedDate = field.value
+          ? parseDateValue(String(field.value))
+          : undefined;
+
+        return (
+          <Input
+            readOnly
+            name={name}
+            label={label}
+            isWarning={isWarning}
+            disabled={disabled}
+            onClick={() => {
+              if (!disabled) setOpen(true);
+            }}
+            value={formatDateObjectToString(selectedDate)}
+            icon={
+              <span className="flex items-center gap-2">
+                {clearable && field.value && !disabled && (
+                  <button
+                    type="button"
+                    aria-label="Clear date"
+                    onClick={() => field.onChange("")}
+                    className="flex cursor-pointer items-center text-neutrals-400 transition-colors hover:text-neutrals-700"
+                  >
+                    <CloseCircle variant="Bulk" size={20} />
+                  </button>
+                )}
+                <CalendarContents
+                  open={open}
+                  setOpen={setOpen}
+                  maxYears={maxYears}
+                  disabled={disabled}
+                  selected={selectedDate}
+                  onSelect={(date) => {
+                    if (!date) return;
+                    // Shift by the timezone offset so toISOString() keeps the same calendar day
+                    const localISOString = new Date(
+                      date.getTime() - date.getTimezoneOffset() * 60000
+                    ).toISOString();
+                    field.onChange(localISOString);
+                  }}
+                />
+              </span>
+            }
+          />
+        );
+      }}
     />
   );
 }

@@ -9,21 +9,27 @@ import { Button } from "@/components/ui/custom-button";
 import { useCreateLessonPlan } from "@/features/lesson-plans/api/create-lesson-plan";
 import { useSetLessonPlanResources } from "@/features/lesson-plans/api/set-lesson-plan-resources";
 import { useSubmitLessonPlan } from "@/features/lesson-plans/api/submit-lesson-plan";
+import { useUpdateLessonPlan } from "@/features/lesson-plans/api/update-lesson-plan";
 import {
   emptyLessonPlanForm,
   LessonPlanFormData,
   lessonPlanFormSchema,
 } from "@/features/lesson-plans/schemas/lesson-plan-form-schema";
+import type { LessonPlanDetail } from "@/features/lesson-plans/types/api/lesson-plan";
 import type { LearningResource } from "@/features/learning-resources/types/api/learning-resource";
 import { useProgressRouter } from "@/features/page-loader";
 
 import LessonPlanEditor from "./lesson-plan-editor";
-import { toCreateLessonPlanPayload } from "./lesson-plan-mappers";
+import {
+  toCreateLessonPlanPayload,
+  toUpdateLessonPlanPayload,
+} from "./lesson-plan-mappers";
 
 /** New Lesson Plan: the manual editor, saved as a draft. */
 export default function NewLessonPlanView() {
   const router = useProgressRouter();
   const createPlan = useCreateLessonPlan();
+  const updatePlan = useUpdateLessonPlan();
   const submitPlan = useSubmitLessonPlan();
   const setPlanResources = useSetLessonPlanResources();
   const [pendingMode, setPendingMode] = useState<"draft" | "submit" | null>(
@@ -32,6 +38,7 @@ export default function NewLessonPlanView() {
   const [pendingResources, setPendingResources] = useState<
     LearningResource[]
   >([]);
+  const [createdPlan, setCreatedPlan] = useState<LessonPlanDetail | null>(null);
 
   const form = useForm<LessonPlanFormData>({
     resolver: zodResolver(lessonPlanFormSchema),
@@ -46,9 +53,16 @@ export default function NewLessonPlanView() {
     setPendingMode(mode);
 
     try {
-      const plan = await createPlan.mutateAsync(
-        toCreateLessonPlanPayload(values)
-      );
+      // If the draft was created but linking resources or submitting failed,
+      // the teacher stays here; a retry edits and submits that draft instead of
+      // creating a second plan.
+      const plan = createdPlan
+        ? await updatePlan.mutateAsync({
+            planId: createdPlan.id,
+            data: toUpdateLessonPlanPayload(values, createdPlan.lock_version),
+          })
+        : await createPlan.mutateAsync(toCreateLessonPlanPayload(values));
+      setCreatedPlan(plan);
 
       if (pendingResources.length > 0) {
         try {
@@ -63,7 +77,10 @@ export default function NewLessonPlanView() {
         }
       }
 
-      if (mode === "submit") await submitPlan.mutateAsync(plan.id);
+      if (mode === "submit") {
+        await submitPlan.mutateAsync(plan.id);
+        setCreatedPlan(null);
+      }
 
       toast.success(
         mode === "submit" ? "Lesson plan sent for review" : "Draft saved"
@@ -88,6 +105,7 @@ export default function NewLessonPlanView() {
       form={form}
       heading="New Lesson Plan"
       description="Choose the class and topic, then write the plan. It's saved as a draft, and nobody sees it until you submit it for review."
+      saving={isSaving}
       pendingResources={pendingResources}
       onPendingResourcesChange={setPendingResources}
       actions={({ canPlan }) => (

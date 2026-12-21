@@ -5,7 +5,7 @@ import { AddSquare, Edit } from "iconsax-reactjs";
 import { toast } from "sonner";
 
 import { Spinner } from "@/components/animations";
-import { DeleteModal, MiniSelector } from "@/components/common";
+import { DeleteModal, MiniSelector, Pagination } from "@/components/common";
 import HeaderPlusCTA from "@/components/common/header-plus-cta/header-plus-cta";
 import {
   RecordTableEmpty,
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/custom-button";
 import { useDeleteLessonPlan } from "@/features/lesson-plans/api/delete-lesson-plan";
 import { useExportLessonPlanPdf } from "@/features/lesson-plans/api/export-lesson-plan-pdf";
 import { useListLessonPlans } from "@/features/lesson-plans/api/list-lesson-plans";
+import { useTeachingMethods } from "@/features/lesson-plans/api/get-teaching-methods";
 import type {
   LessonPlanListItem,
   LessonPlanStatus,
@@ -79,6 +80,7 @@ export default function LessonPlansView() {
   const [status, setStatus] = useState(ALL);
   const [classSectionId, setClassSectionId] = useState(ALL);
   const [week, setWeek] = useState(ALL);
+  const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<LessonPlanListItem | null>(
     null
   );
@@ -86,16 +88,37 @@ export default function LessonPlansView() {
 
   const deletePlan = useDeleteLessonPlan();
   const exportPlan = useExportLessonPlanPdf();
+  const methodsQuery = useTeachingMethods();
 
   const mine = tab === "mine";
+  const aiEnabled = methodsQuery.data?.meta.ai_generation_enabled === true;
 
   const plansQuery = useListLessonPlans({
     mine,
     status: status === ALL ? undefined : (status as LessonPlanStatus),
     class_section_id: classSectionId === ALL ? undefined : classSectionId,
     week: week === ALL ? undefined : Number(week),
+    page,
     per_page: 50,
   });
+
+  // Any change to the result set returns to its first page.
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    setPage(1);
+  };
+  const selectStatus = (value: string) => {
+    setStatus(value);
+    setPage(1);
+  };
+  const selectClassSection = (value: string) => {
+    setClassSectionId(value);
+    setPage(1);
+  };
+  const selectWeek = (value: string) => {
+    setWeek(value);
+    setPage(1);
+  };
 
   // The counts sit on the tabs, so they ignore the filters and ask for one row
   // each to keep the payload small.
@@ -105,6 +128,7 @@ export default function LessonPlansView() {
   const teachingQuery = useGetMyTeaching();
 
   const plans = plansQuery.data?.data ?? [];
+  const meta = plansQuery.data?.meta;
   const isFiltered = status !== ALL || classSectionId !== ALL || week !== ALL;
 
   const handleExport = (plan: LessonPlanListItem) => {
@@ -145,14 +169,16 @@ export default function LessonPlansView() {
         header="Lesson plans"
         actionsClassName="gap-6"
       >
-        <Button
-          type="button"
-          variant="secondary"
-          leftIcon={<AddSquare variant="Bulk" size={20} />}
-          onClick={() => router.push("/teacher/lesson-planning/new/ai")}
-        >
-          Draft with AI
-        </Button>
+        {aiEnabled && (
+          <Button
+            type="button"
+            variant="secondary"
+            leftIcon={<AddSquare variant="Bulk" size={20} />}
+            onClick={() => router.push("/teacher/lesson-planning/new/ai")}
+          >
+            Draft with AI
+          </Button>
+        )}
         <Button
           type="button"
           leftIcon={<AddSquare variant="Bulk" size={20} />}
@@ -173,7 +199,7 @@ export default function LessonPlansView() {
             },
           ]}
           activeHref={tab}
-          onSelect={(href) => setTab(href === "shared" ? "shared" : "mine")}
+          onSelect={(href) => selectTab(href === "shared" ? "shared" : "mine")}
         />
 
         <div className="flex flex-col gap-4">
@@ -182,21 +208,21 @@ export default function LessonPlansView() {
               items={STATUS_OPTIONS}
               defaultValue={ALL}
               onValueChange={(value) =>
-                setStatus(typeof value === "string" ? value : ALL)
+                selectStatus(typeof value === "string" ? value : ALL)
               }
             />
             <MiniSelector
               items={classOptions}
               defaultValue={ALL}
               onValueChange={(value) =>
-                setClassSectionId(typeof value === "string" ? value : ALL)
+                selectClassSection(typeof value === "string" ? value : ALL)
               }
             />
             <MiniSelector
               items={WEEK_OPTIONS}
               defaultValue={ALL}
               onValueChange={(value) =>
-                setWeek(typeof value === "string" ? value : ALL)
+                selectWeek(typeof value === "string" ? value : ALL)
               }
             />
           </div>
@@ -294,6 +320,15 @@ export default function LessonPlansView() {
               ))
             )}
           </RecordTableFrame>
+
+          {!plansQuery.isError && (meta?.total ?? 0) > 0 && (
+            <Pagination
+              currentPage={meta?.current_page ?? page}
+              totalItems={meta?.total ?? 0}
+              pageSize={meta?.per_page ?? 50}
+              onPageChange={setPage}
+            />
+          )}
         </div>
       </div>
 

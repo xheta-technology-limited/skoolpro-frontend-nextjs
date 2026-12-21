@@ -111,6 +111,8 @@ type LessonPlanEditorProps = {
   /** Existing plans keep their class, subject and term. */
   lockPlacement?: boolean;
   readOnly?: boolean;
+  /** A parent save is in flight; resource edits wait for it. */
+  saving?: boolean;
   /**
    * Existing plan: supplies fallbacks when the viewer's teaching context
    * doesn't include the saved allocation, term or topic (e.g. a shared plan).
@@ -130,6 +132,7 @@ export default function LessonPlanEditor({
   status = "draft",
   lockPlacement = false,
   readOnly = false,
+  saving = false,
   plan,
   pendingResources,
   onPendingResourcesChange,
@@ -250,7 +253,11 @@ export default function LessonPlanEditor({
   }, [plan, treeQuery.data]);
 
   const entryOptions = useMemo<SelectOption[]>(() => {
-    const entries = schemeQuery.data?.entries ?? [];
+    const scheme = schemeQuery.data;
+    // A plan is pinned to its syllabus version; entries from another version
+    // don't line up with the topics this plan can use.
+    const entries =
+      scheme && scheme.syllabus_version_id === versionId ? scheme.entries : [];
     const options: SelectOption[] = entries.map((entry) => ({
       value: entry.id,
       label: `Week ${entry.week_number} · ${entry.topic.title}`,
@@ -271,21 +278,31 @@ export default function LessonPlanEditor({
       });
     }
 
+    if (options.length > 0) {
+      options.unshift({ value: "", label: "No scheme entry" });
+    }
+
     return options;
-  }, [plan, schemeQuery.data]);
+  }, [plan, schemeQuery.data, versionId]);
 
   const allowedObjectives = useMemo(
     () => objectivesForTopic(treeQuery.data, topicId),
     [treeQuery.data, topicId]
   );
 
-  const handleAllocationChange = () => {
+  const handleAllocationChange = (previousId: string, nextId: string) => {
+    // Picking the same option again must not wipe the topic the plan already
+    // has.
+    if (previousId === nextId) return;
+
     setValue("curriculum_topic_id", "");
     setValue("scheme_entry_id", "");
     setValue("objectives", []);
   };
 
-  const handleTopicChange = (nextTopicId: string) => {
+  const handleTopicChange = (previousTopicId: string, nextTopicId: string) => {
+    if (previousTopicId === nextTopicId) return;
+
     setValue("objectives", []);
 
     const currentEntry = getValues("scheme_entry_id");
@@ -294,20 +311,40 @@ export default function LessonPlanEditor({
     const entry = schemeQuery.data?.entries.find(
       (item) => item.id === currentEntry
     );
-    if (entry && entry.curriculum_topic_id !== nextTopicId) {
+    if (entry) {
+      if (entry.curriculum_topic_id !== nextTopicId) {
+        setValue("scheme_entry_id", "");
+      }
+      return;
+    }
+
+    // A saved entry may be missing from the fetched scheme; fall back to the
+    // topic the plan was saved against so a stale link can't outlive the change.
+    if (
+      plan?.scheme_entry_id === currentEntry &&
+      plan.curriculum_topic_id !== nextTopicId
+    ) {
       setValue("scheme_entry_id", "");
     }
   };
 
   const handleSchemeEntryChange = (entryId: string) => {
+    // Clearing the link keeps the topic, week and objectives the plan already
+    // has.
+    if (!entryId) return;
+
     const entry = schemeQuery.data?.entries.find((item) => item.id === entryId);
     if (!entry) return;
 
+    const previousTopicId = getValues("curriculum_topic_id");
     setValue("curriculum_topic_id", entry.curriculum_topic_id, {
       shouldValidate: true,
     });
     setValue("week_number", String(entry.week_number));
-    setValue("objectives", []);
+    // Objectives stay valid when the new entry is on the same topic.
+    if (entry.curriculum_topic_id !== previousTopicId) {
+      setValue("objectives", []);
+    }
   };
 
   const canPlan =
@@ -381,6 +418,7 @@ export default function LessonPlanEditor({
         <SideCards
           plan={plan}
           readOnly={readOnly}
+          saving={saving}
           resourceScope={resourceScope}
           pendingResources={pendingResources}
           onPendingResourcesChange={onPendingResourcesChange}

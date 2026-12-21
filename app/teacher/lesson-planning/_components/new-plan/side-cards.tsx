@@ -82,6 +82,8 @@ type SideCardsProps = {
   /** Existing plan whose linked resources are shown and edited. */
   plan?: LessonPlanDetail;
   readOnly?: boolean;
+  /** A parent save is in flight; resource edits wait for it. */
+  saving?: boolean;
   resourceScope?: LibraryResourceScope | null;
   /** New plans stage resources locally until the draft is created. */
   pendingResources?: LearningResource[];
@@ -96,6 +98,7 @@ type SideCardsProps = {
 export default function SideCards({
   plan,
   readOnly = false,
+  saving: parentSaving = false,
   resourceScope,
   pendingResources = [],
   onPendingResourcesChange,
@@ -110,7 +113,7 @@ export default function SideCards({
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
   const canEdit = !readOnly;
-  const saving = setResources.isPending;
+  const saving = setResources.isPending || parentSaving;
 
   const planResources = useMemo(
     () =>

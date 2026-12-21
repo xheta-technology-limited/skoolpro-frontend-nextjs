@@ -29,9 +29,9 @@ const STEP_STATES: Record<LessonPlanStatus, Record<Step, StepState>> = {
   },
   awaiting_principal: {
     Draft: "passed",
-    Submitted: "passed",
+    Submitted: "current",
     Returned: "optional",
-    Published: "current",
+    Published: "upcoming",
   },
   returned: {
     Draft: "passed",

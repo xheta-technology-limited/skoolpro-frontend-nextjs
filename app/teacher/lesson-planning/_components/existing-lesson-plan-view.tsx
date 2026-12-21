@@ -25,6 +25,7 @@ import type {
   LessonPlanStatus,
 } from "@/features/lesson-plans/types/api/lesson-plan";
 import { useProgressRouter } from "@/features/page-loader";
+import { useUserStore } from "@/features/user/user.store";
 
 import LessonPlanActionsMenu from "./lesson-plan-actions-menu";
 import LessonPlanEditor from "./lesson-plan-editor";
@@ -57,9 +58,18 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
     null
   );
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const currentUserId = useUserStore((state) => state.data.id);
+  // The version that authorized the values currently in the form. A background
+  // refetch can move `plan.lock_version` on while the form still holds its
+  // snapshot, so saving must send the snapshot's version and let the API reject
+  // a stale write instead of silently overwriting a newer draft.
+  const [lockVersion, setLockVersion] = useState(plan.lock_version);
 
   const canEdit = ROW_ACTIONS[plan.status].canEdit;
-  const canDelete = plan.status === "draft" || plan.status === "returned";
+  // Shared plans can be opened by any teacher, but only the author may delete.
+  const isAuthor = !currentUserId || plan.created_by === currentUserId;
+  const canDelete =
+    isAuthor && (plan.status === "draft" || plan.status === "returned");
 
   const form = useForm<LessonPlanFormData>({
     resolver: zodResolver(lessonPlanFormSchema),
@@ -76,8 +86,10 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
     try {
       const updated = await updatePlan.mutateAsync({
         planId: plan.id,
-        data: toUpdateLessonPlanPayload(values, plan.lock_version),
+        data: toUpdateLessonPlanPayload(values, lockVersion),
       });
+      // The save consumed this version; the next edit starts from the new one.
+      setLockVersion(updated.lock_version);
       form.reset(lessonPlanDetailToFormValues(updated));
       if (mode === "submit") await submitPlan.mutateAsync(plan.id);
 
@@ -126,6 +138,7 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
         status={plan.status}
         lockPlacement
         readOnly={!canEdit}
+        saving={isSaving}
         plan={plan}
         actions={() => (
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -153,7 +166,11 @@ function ExistingLessonPlanEditor({ plan }: { plan: LessonPlanDetail }) {
             <LessonPlanActionsMenu
               label={plan.title}
               canDelete={canDelete}
-              deleteDisabledReason="Only draft or returned lesson plans can be deleted."
+              deleteDisabledReason={
+                isAuthor
+                  ? "Only draft or returned lesson plans can be deleted."
+                  : "Only your own lesson plans can be deleted."
+              }
               exporting={exportPlan.isPending}
               deleting={deletePlan.isPending}
               onExport={handleExport}

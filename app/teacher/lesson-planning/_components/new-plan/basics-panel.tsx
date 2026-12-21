@@ -1,6 +1,6 @@
 "use client";
 
-import { Controller, useFormContext } from "react-hook-form";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 
 import { DatePicker, Input, Select } from "@/components/ui/form";
 import type { SelectOption } from "@/components/ui/form/select/select";
@@ -23,8 +23,8 @@ type BasicsPanelProps = {
   /** Existing plans can't change their class/subject or term. */
   lockPlacement?: boolean;
   readOnly?: boolean;
-  onAllocationChange: (allocationId: string) => void;
-  onTopicChange: (topicId: string) => void;
+  onAllocationChange: (previousId: string, allocationId: string) => void;
+  onTopicChange: (previousTopicId: string, topicId: string) => void;
   onSchemeEntryChange: (entryId: string) => void;
 };
 
@@ -45,6 +45,8 @@ export default function BasicsPanel({
   onSchemeEntryChange,
 }: BasicsPanelProps) {
   const { control } = useFormContext<LessonPlanFormData>();
+  const schemeEntryId = useWatch({ control, name: "scheme_entry_id" });
+  const hasSchemeEntry = Boolean(schemeEntryId);
 
   return (
     <PlanPanel number={1} title="What and when">
@@ -62,8 +64,9 @@ export default function BasicsPanel({
               locked={lockPlacement}
               value={field.value}
               onChange={(value) => {
+                const previous = field.value;
                 field.onChange(value);
-                onAllocationChange(value);
+                onAllocationChange(previous, value);
               }}
             />
           )}
@@ -111,8 +114,9 @@ export default function BasicsPanel({
             disabled={readOnly || !hasSyllabus}
             value={field.value}
             onChange={(value) => {
+              const previous = field.value;
               field.onChange(value);
-              onTopicChange(value);
+              onTopicChange(previous, value);
             }}
           />
         )}
@@ -145,13 +149,25 @@ export default function BasicsPanel({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input
-          name="week_number"
-          label="Week"
-          inputMode="numeric"
+        <div className="flex flex-col">
+          <Input
+            name="week_number"
+            label="Week"
+            inputMode="numeric"
+            disabled={readOnly || hasSchemeEntry}
+          />
+          {hasSchemeEntry && (
+            <p className="-mt-1 text-[12px] text-neutrals-700">
+              The linked scheme entry supplies the week.
+            </p>
+          )}
+        </div>
+        <DatePicker
+          name="planned_date"
+          label="Planned date"
+          clearable
           disabled={readOnly}
         />
-        <DatePicker name="planned_date" label="Planned date" disabled={readOnly} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
