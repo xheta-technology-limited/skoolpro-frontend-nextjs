@@ -2,6 +2,7 @@ import Image from "next/image";
 import Form from "./Form";
 import Link from "next/link";
 import { AdmiralBlue11 } from "@/components/icons/logos";
+import { Suspense } from "react";
 
 const UpdatePassword = () => {
   return (
@@ -18,8 +19,9 @@ const UpdatePassword = () => {
           alt="welcome"
           className="hidden w-64 h-auto md:w-160 sm:block"
         />
-
-        <Form />
+        <Suspense fallback={null}>
+          <Form />
+        </Suspense>
       </div>
     </div>
   );

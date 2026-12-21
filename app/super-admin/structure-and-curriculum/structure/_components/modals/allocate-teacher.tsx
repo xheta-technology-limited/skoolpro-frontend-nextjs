@@ -61,8 +61,7 @@ export default function AllocateTeacher({
     [staffPicker]
   );
 
-  const academicYearId =
-    selectedYearId || data?.academic_year_id || "";
+  const academicYearId = selectedYearId || data?.academic_year_id || "";
 
   const yearOptions = useMemo(
     () =>
