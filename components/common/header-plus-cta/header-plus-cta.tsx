@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   header: string;
-  children: ReactNode;
+  children?: ReactNode;
   hasBackButton?: boolean;
   backHref?: string;
   variant?: "md" | "sm";
