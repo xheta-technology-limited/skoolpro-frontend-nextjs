@@ -15,7 +15,7 @@ import {
 } from "recharts";
 import { MiniSelector } from "@/components/common";
 import { Text } from "@/components/ui";
-import Card from "./card";
+import Card from "../card";
 import {
   ENROLLMENT_RANGE_OPTIONS,
   ENROLLMENT_TREND_DATA,
